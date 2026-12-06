@@ -61,7 +61,7 @@
     "@playwright/test": "^1.65.1",
     "@types/lodash.debounce": "^4.0.9",
     "@types/node": "^26.6.11",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
     "@typescript-eslint/parser": "^8.74.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vitest/coverage-v8": "^4.1.12",
