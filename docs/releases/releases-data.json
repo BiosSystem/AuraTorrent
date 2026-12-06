@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-06T11:00:52Z",
+  "products": [
+    {
+      "id": "auratorrent",
+      "label": "AuraTorrent",
+      "repo": "AuraTorrent",
+      "changelog": "https://github.com/BiosSystem/AuraTorrent/releases",
+      "cli": null,
+      "releases": [
+        {
+          "tag": "latest_nightly",
+          "name": "AuraTorrent Nightly Build",
+          "date": "2026-07-11",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/latest_nightly",
+          "prerelease": true,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 7337940,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/latest_nightly/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v2.4.0",
+          "name": "AuraTorrent v2.4.0",
+          "date": "2026-08-19",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v2.4.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 7054730,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v2.4.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.8.0",
+          "name": "AuraTorrent v1.8.0",
+          "date": "2026-07-17",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.8.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 7077800,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.8.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.7.1",
+          "name": "AuraTorrent v1.7.1",
+          "date": "2026-07-11",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.7.1",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 6477923,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.7.1/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.7.0",
+          "name": "AuraTorrent v1.7.0",
+          "date": "2026-07-11",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.7.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 6477920,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.7.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.6.0",
+          "name": "AuraTorrent v1.6.0",
+          "date": "2026-07-11",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.6.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 6477934,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.6.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.5.1",
+          "name": "AuraTorrent v1.5.1",
+          "date": "2026-07-11",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.5.1",
+          "prerelease": false,
+          "assets": []
+        },
+        {
+          "tag": "v1.5.0",
+          "name": "AuraTorrent v1.5.0",
+          "date": "2026-07-04",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.5.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 6478108,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.5.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.4.0",
+          "name": "AuraTorrent v1.4.0",
+          "date": "2026-05-22",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.4.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 6501678,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.4.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
+          "tag": "v1.3.0",
+          "name": "AuraTorrent v1.3.0",
+          "date": "2026-05-22",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v1.3.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent-v1.3.0.zip",
+              "size": 6476800,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v1.3.0/auratorrent-v1.3.0.zip"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
