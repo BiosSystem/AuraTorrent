@@ -1,3 +1,9 @@
+## [2.5.0] - 2026-12-14
+
+- Patch transitive security advisories by overriding `minimatch >=11.0.10` and `glob >=14.0.6` in `package.json` / `package-lock.json` and updating Vite (`8.4.1`), DOMPurify (`3.5.0`), VueUse (`15.1.0`), cross-spawn (`7.1.2`), terser (`5.51.4`), and TypeScript ESLint packages.
+- Add standalone GitHub Pages Releases archive under `docs/releases/` (`https://biossystem.github.io/AuraTorrent/releases/`).
+- Preserve full qBittorrent 5.0–5.2 Web API compatibility (`isFeatureAvailable('5.2.0')`), `auratorrent_*` settings isolation, and login redirect hardening.
+
 ## [Unreleased] - 2026-11-04
 
 - Dependabot: major-version updates are no longer proposed; majors are upgraded by hand. (#136)
