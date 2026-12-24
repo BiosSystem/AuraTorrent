@@ -23,6 +23,20 @@
           ]
         },
         {
+          "tag": "v2.5.0",
+          "name": "AuraTorrent v2.5.0",
+          "date": "2026-12-14",
+          "url": "https://github.com/BiosSystem/AuraTorrent/releases/tag/v2.5.0",
+          "prerelease": false,
+          "assets": [
+            {
+              "name": "auratorrent.zip",
+              "size": 7343043,
+              "url": "https://github.com/BiosSystem/AuraTorrent/releases/download/v2.5.0/auratorrent.zip"
+            }
+          ]
+        },
+        {
           "tag": "v2.4.0",
           "name": "AuraTorrent v2.4.0",
           "date": "2026-08-19",
