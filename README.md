@@ -201,6 +201,14 @@ npm run dev
 
 Review the deep technical insights and step-by-step guides in the **[Developer Wiki](docs/Home.md)** to understand how the system works under the hood.
 
+## More from Bios System
+
+Current and earlier versions of AuraTorrent are on the [downloads page](https://bios-system.net/s/repo-auratorrent-downloads).
+
+[Bios System](https://bios-system.net/s/repo-auratorrent-site) also makes Hallpazz (production access that ends by itself),
+Mergepazz (pull request reviews on your own servers, coming soon), Workspace Manager
+(desks, rooms and parking on one floor plan) and Sniplink (short links and QR codes).
+
 ## 🙏 Attribution & Credits
 
 AuraTorrent builds upon the open-source PWA foundation of **VueTorrent**. We attribute the core architecture to **WDaan** and the VueTorrent contributor community.
