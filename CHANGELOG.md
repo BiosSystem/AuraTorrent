@@ -1,3 +1,8 @@
+## [2026-12-25 - Dependabot updates]
+
+- Raise axios, vue, vue-i18n, vite, dompurify, Playwright, eslint-plugin-vue, `@types/node` and the CodeQL actions. (#173, #175 to #179)
+- Raise `parse5` and `semver` in the lockfile for their advisories.
+
 ## [2.5.0] - 2026-12-14
 
 - Patch transitive security advisories by overriding `minimatch >=11.0.10` and `glob >=14.0.6` in `package.json` / `package-lock.json` and updating Vite (`8.4.1`), DOMPurify (`3.5.0`), VueUse (`15.1.0`), cross-spawn (`7.1.2`), terser (`5.51.4`), and TypeScript ESLint packages.
