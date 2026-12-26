@@ -2,8 +2,7 @@
 import IntervalTree from '@flatten-js/interval-tree'
 import { useIntervalFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
-import { Application, Graphics } from 'pixi.js'
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useTheme } from 'vuetify'
 import { FilePriority, PieceState } from '@/constants/qbit'
@@ -21,8 +20,6 @@ const { fileContentInterval } = storeToRefs(useVueTorrentStore())
 
 const canvas = ref<HTMLCanvasElement>()
 const renderCanvasRunning = ref(false)
-const app = shallowRef<Application>()
-const lastGraphics = shallowRef<Graphics>()
 const cachedPieces = ref<PieceState[]>([])
 const isPieceCanvasOverviewOpened = ref(false)
 
@@ -32,58 +29,59 @@ function getThemeColor(colorName: string) {
 }
 
 async function renderCanvas() {
-  if (renderCanvasRunning.value || !canvas.value || !app.value) return
+  if (renderCanvasRunning.value || !canvas.value) return
+  const ctx = canvas.value.getContext('2d')
+  if (!ctx) return
 
   renderCanvasRunning.value = true
+  try {
+    cachedPieces.value = await contentStore.fetchPieceState(props.torrent.hash)
+    const width = canvas.value.width
+    const height = canvas.value.height
+    ctx.clearRect(0, 0, width, height)
 
-  cachedPieces.value = await contentStore.fetchPieceState(props.torrent.hash)
+    const total = cachedPieces.value.length
+    if (total === 0) return
 
-  const selectedRanges = new IntervalTree()
-  cachedFiles.value.filter(file => file.priority !== FilePriority.DO_NOT_DOWNLOAD).forEach(file => selectedRanges.insert(file.piece_range, file.name))
+    const selectedRanges = new IntervalTree()
+    cachedFiles.value.filter(file => file.priority !== FilePriority.DO_NOT_DOWNLOAD).forEach(file => selectedRanges.insert(file.piece_range, file.name))
 
-  const graphics = new Graphics()
+    const downloadingColor = getThemeColor('torrent-downloading')
+    const downloadedColor = getThemeColor('torrent-ul_stopped')
+    const missingColor = getThemeColor('torrent-dl_stopped')
 
-  // Group contiguous colors together and draw as a single rectangle
-  let color = ''
-  let rectWidth = 1
+    let color = ''
+    let rectWidth = 1
 
-  for (let i = 0; i < cachedPieces.value.length; ++i) {
-    const state = cachedPieces.value[i]
-    let newColor = ''
+    for (let i = 0; i < total; ++i) {
+      const state = cachedPieces.value[i]
+      let newColor = ''
 
-    if (state === PieceState.DOWNLOADING) newColor = getThemeColor('torrent-downloading')
-    else if (state === PieceState.DOWNLOADED) newColor = getThemeColor('torrent-ul_stopped')
-    else if (state === PieceState.MISSING && selectedRanges.intersect_any([i, i])) newColor = getThemeColor('torrent-dl_stopped')
+      if (state === PieceState.DOWNLOADING) newColor = downloadingColor
+      else if (state === PieceState.DOWNLOADED) newColor = downloadedColor
+      else if (state === PieceState.MISSING && selectedRanges.intersect_any([i, i])) newColor = missingColor
 
-    if (newColor === color) {
-      ++rectWidth
-      continue
+      if (newColor === color) {
+        ++rectWidth
+        continue
+      }
+
+      if (color !== '') {
+        ctx.fillStyle = color
+        ctx.fillRect(((i - rectWidth) / total) * width, 0, (rectWidth / total) * width, height)
+      }
+
+      rectWidth = 1
+      color = newColor
     }
 
     if (color !== '') {
-      graphics.rect(((i - rectWidth) / cachedPieces.value.length) * canvas.value.width, 0, (rectWidth / cachedPieces.value.length) * canvas.value.width, canvas.value.height)
-      graphics.fill(color)
+      ctx.fillStyle = color
+      ctx.fillRect(((total - rectWidth) / total) * width, 0, (rectWidth / total) * width, height)
     }
-
-    rectWidth = 1
-    color = newColor
+  } finally {
+    renderCanvasRunning.value = false
   }
-
-  // Fill a rect at the end of the canvas if one is needed
-  if (color !== '') {
-    graphics.rect(
-      ((cachedPieces.value.length - rectWidth) / cachedPieces.value.length) * canvas.value.width,
-      0,
-      (rectWidth / cachedPieces.value.length) * canvas.value.width,
-      canvas.value.height
-    )
-    graphics.fill(color)
-  }
-
-  app.value.stage.addChild(graphics)
-  if (lastGraphics.value) lastGraphics.value.destroy()
-  lastGraphics.value = graphics
-  renderCanvasRunning.value = false
 }
 
 function getPieceStateColor(piece: PieceState) {
@@ -115,18 +113,7 @@ watch(
 )
 
 onMounted(() => {
-  if (!canvas.value) return
-
-  const application = new Application()
-  application
-    .init({ antialias: true, width: canvas.value?.width, height: canvas.value?.height, canvas: canvas.value })
-    .then(() => (app.value = application))
-    .then(() => props.isActive && resume())
-    .catch(() => (app.value = undefined))
-})
-
-onBeforeUnmount(() => {
-  app.value?.destroy({ removeView: false }, { children: true })
+  if (props.isActive) resume()
 })
 
 onBeforeRouteLeave(() => !isPieceCanvasOverviewOpened.value)
@@ -135,7 +122,7 @@ onBeforeRouteLeave(() => !isPieceCanvasOverviewOpened.value)
 <template>
   <v-dialog v-model="isPieceCanvasOverviewOpened">
     <template #activator="{ props: dialogProps }">
-      <canvas v-bind="dialogProps" ref="canvas" class="cursor-pointer" width="4096" height="20" />
+      <canvas v-bind="dialogProps" ref="canvas" class="cursor-pointer" width="2048" height="20" />
     </template>
 
     <v-card>
@@ -158,6 +145,7 @@ onBeforeRouteLeave(() => !isPieceCanvasOverviewOpened.value)
 canvas {
   height: 100%;
   width: 100%;
+  border-radius: 4px;
 }
 
 .piece-single {

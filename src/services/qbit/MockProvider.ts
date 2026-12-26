@@ -1747,7 +1747,7 @@ export default class MockProvider implements IProvider {
     return ''
   }
 
-  setApiKey(_: string): void {
+  setApiKey(_: string, __?: boolean): void {
     // mock no-op
   }
 }

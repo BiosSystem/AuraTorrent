@@ -39,7 +39,7 @@ export default class QBitProvider implements IProvider {
 
   private constructor() {
     const savedURL = typeof window !== 'undefined' ? localStorage.getItem('auratorrent_active_server_url') : null
-    const savedApiKey = typeof window !== 'undefined' ? localStorage.getItem('auratorrent_active_api_key') : null
+    const savedApiKey = typeof window !== 'undefined' ? (sessionStorage.getItem('auratorrent_active_api_key') ?? localStorage.getItem('auratorrent_active_api_key')) : null
     this.axios = axios.create({
       baseURL: savedURL || 'api/v2',
       timeout: 15000,
@@ -101,16 +101,22 @@ export default class QBitProvider implements IProvider {
     return ''
   }
 
-  public setApiKey(apiKey: string) {
+  public setApiKey(apiKey: string, persist: boolean = false) {
     const trimmed = apiKey.trim()
     if (trimmed) {
       this.axios.defaults.headers.common.Authorization = `Bearer ${trimmed}`
       if (typeof window !== 'undefined') {
-        localStorage.setItem('auratorrent_active_api_key', trimmed)
+        sessionStorage.setItem('auratorrent_active_api_key', trimmed)
+        if (persist) {
+          localStorage.setItem('auratorrent_active_api_key', trimmed)
+        } else {
+          localStorage.removeItem('auratorrent_active_api_key')
+        }
       }
     } else {
       delete this.axios.defaults.headers.common.Authorization
       if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('auratorrent_active_api_key')
         localStorage.removeItem('auratorrent_active_api_key')
       }
     }

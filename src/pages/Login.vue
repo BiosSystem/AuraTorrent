@@ -17,6 +17,7 @@ const route = useRoute()
 const appStore = useAppStore()
 
 const useApiKeyMode = ref(false)
+const rememberApiKey = ref(false)
 const apiKeyInput = ref('')
 const activeServerUrl = ref(qbit.getBaseURL())
 const isRemoteServer = computed(() => activeServerUrl.value.length > 0)
@@ -33,7 +34,7 @@ async function login() {
       toast.error('Please enter a qBittorrent 5.2+ API key.')
       return
     }
-    qbit.setApiKey(key)
+    qbit.setApiKey(key, rememberApiKey.value)
     const ok = await appStore.fetchAuthStatus()
     if (ok) {
       toast.success(t('login.success'))
@@ -128,6 +129,7 @@ watchEffect(() => {
           </template>
           <template v-else>
             <PasswordField id="apikey" v-model="apiKeyInput" title="API Key (qBittorrent 5.2+)" autocomplete="off" name="apikey" prepend-icon="mdi-key" @submit="login" />
+            <v-checkbox v-model="rememberApiKey" density="compact" hide-details label="Remember API key on this device (otherwise session-only)" />
           </template>
         </form>
         <div class="d-flex justify-space-between align-center mt-1">

@@ -16,6 +16,7 @@ export const useDashboardStore = defineStore(
     const selectedTorrents = ref<string[]>([])
     const latestSelectedTorrent = ref<string>()
     const displayMode = ref(DashboardDisplayMode.LIST)
+    const compactDensity = ref(false)
 
     const { t } = useI18nUtils()
     const torrentStore = useTorrentStore()
@@ -137,6 +138,7 @@ export const useDashboardStore = defineStore(
       selectedTorrents,
       latestSelectedTorrent,
       displayMode,
+      compactDensity,
       torrentCountString,
       isTorrentInSelection,
       selectTorrent,
@@ -151,13 +153,14 @@ export const useDashboardStore = defineStore(
         selectedTorrents.value = []
         latestSelectedTorrent.value = undefined
         displayMode.value = DashboardDisplayMode.LIST
+        compactDensity.value = false
       },
     }
   },
   {
     persistence: {
       enabled: true,
-      storageItems: [{ storage: localStorage, includePaths: ['displayMode'] }],
+      storageItems: [{ storage: localStorage, includePaths: ['displayMode', 'compactDensity'] }],
     },
   }
 )

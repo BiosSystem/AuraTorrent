@@ -1,7 +1,7 @@
-import { useIntervalFn } from '@vueuse/core'
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { isAxiosError } from 'axios'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useTask } from 'vue-concurrency'
 import { toast } from 'vue3-toastify'
 import { useAppStore } from './app'
@@ -21,14 +21,22 @@ export const useMaindataStore = defineStore('maindata', () => {
   const appStore = useAppStore()
   const vueTorrentStore = useVueTorrentStore()
   const { refreshInterval } = storeToRefs(vueTorrentStore)
+  const visibility = useDocumentVisibility()
+  const effectiveInterval = computed(() => (visibility.value === 'hidden' ? Math.max(refreshInterval.value * 4, 15_000) : refreshInterval.value))
 
   const maindataTask = useTask(function* () {
     yield updateMaindata()
   }).drop()
 
-  const { resume: resumeSyncInterval, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), refreshInterval, {
+  const { resume: resumeSyncInterval, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), effectiveInterval, {
     immediate: false,
     immediateCallback: true,
+  })
+
+  watch(visibility, state => {
+    if (state === 'visible' && appStore.isAuthenticated) {
+      void maindataTask.perform()
+    }
   })
 
   function forceMaindataSync() {

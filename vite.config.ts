@@ -9,7 +9,7 @@ import ViteFonts from 'unplugin-fonts/vite'
 import AutoImport from 'unplugin-auto-import/vite'
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd())
   const qBittorrentTarget = env.VITE_QBITTORRENT_TARGET ?? 'http://localhost:8080'
 
@@ -286,9 +286,13 @@ export default defineConfig(({ mode }) => {
     ],
     publicDir: './public',
     resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-      },
+      alias: [
+        // Strip MockProvider (+ @faker-js/faker ~650 KB) from non-demo production builds
+        ...(command === 'build' && mode !== 'demo'
+          ? [{ find: /^\.\/MockProvider$/, replacement: fileURLToPath(new URL('./src/services/qbit/QbitProvider.ts', import.meta.url)) }]
+          : []),
+        { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      ],
     },
     server: {
       host: '127.0.0.1',

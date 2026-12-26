@@ -65,8 +65,18 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function logout() {
-    await qbit.logout()
-    await setAuthStatus(false)
+    try {
+      await qbit.logout()
+    } finally {
+      qbit.setApiKey('')
+      await setAuthStatus(false)
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        void caches
+          .keys()
+          .then(keys => Promise.all(keys.filter(k => !k.includes('workbox-precache')).map(k => caches.delete(k))))
+          .catch(() => {})
+      }
+    }
   }
 
   async function toggleAlternativeMode() {

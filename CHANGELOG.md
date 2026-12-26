@@ -1,3 +1,22 @@
+## [2.7.0] - 2026-12-26
+
+### Performance & Lightness
+- **Bundle Diet (~1.6 MB stripped from production JS):**
+  - Aliased `MockProvider` out of non-demo production builds in `vite.config.ts` so `@faker-js/faker` (~650 KB) is no longer bundled in production.
+  - Replaced `pixi.js` WebGL/WebGPU renderer in `PieceCanvas.vue` with a zero-dependency native HTML5 2D `<canvas>` (~450 KB saved, eliminates WebGL context-loss glitches).
+  - Replaced `apexcharts` / `vue3-apexcharts` in `SpeedGraph.vue` with a lightweight reactive SVG area chart (~500 KB saved, supports DL/UL limit lines and live hover tooltips).
+  - Removed external Google Fonts `@import` from `styles.scss` (zero external network calls, 100% offline and CSP-compliant).
+- **Large-Library Rendering & Idle CPU:** Added Vue 3.5 `v-memo` and native CSS `content-visibility: auto` on `ListView` torrent rows, plus `useDocumentVisibility()` polling throttling in `maindataStore` (slows polling to 15s while tab is hidden and syncs immediately on return).
+
+### Visual Polish & Daily-Task UX
+- **Glassmorphism Hierarchy:** Kept frosted glass strictly on chrome (App Bar, Sidebar, Dialogs, Menus) while making data cards solid/high-contrast with `tabular-nums` alignment, OKLCH `color-mix()` accents, semantic per-state progress bars, calm non-bouncy hover states, and `prefers-reduced-motion` support.
+- **Daily-Task Controls:** Grouped `Resume` / `Pause` / `Delete` into a tinted segmented pill with a live selection count badge in `TopActions.vue`, added 1-click Quick Status Filter pills (`All`, `Downloading`, `Seeding`, `Stalled`, `Error`) and a persisted **Compact / Comfortable** density toggle in `Toolbar.vue`, and added a clickable `Ctrl+K` hint chip inside `TorrentSearchbar.vue`.
+
+### Security & CI
+- **Session-Scoped API Keys & Full Logout Purge:** Bearer API keys now default to `sessionStorage` with an explicit opt-in "Remember on this device" checkbox in `Login.vue`; `logout()` clears API keys and purges non-precache Service Worker caches.
+- **DOMPurify & Nginx Headers:** Enforced `rel="noopener noreferrer"` on sanitized `target="_blank"` RSS links and added `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin` headers to `nginx.conf`.
+- **Release Workflow:** Guarded the optional Discord release webhook step when `WEBHOOK_URL` secret is unset.
+
 ## [2.6.0] - 2026-12-26
 
 ### Added

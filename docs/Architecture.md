@@ -18,7 +18,8 @@ AuraTorrent is built on a modern, reactive frontend stack designed for speed, lo
 
 ## qBittorrent API Integration
 
-- Uses `/api/v2/sync/maindata` with incremental `rid` diffs and real exponential reconnect backoff in `maindataStore`.
+- Uses `/api/v2/sync/maindata` with incremental `rid` diffs, `useDocumentVisibility()` background polling throttling, and real exponential reconnect backoff in `maindataStore`.
+- Production builds strip `MockProvider`/`@faker-js/faker` via Vite alias and render `PieceCanvas` (2D `<canvas>`) and `SpeedGraph` (reactive SVG) with zero heavyweight graphics/charting runtime dependencies.
 - Feature availability is gated via numeric semver comparison in `appStore.isFeatureAvailable()` (supporting qBittorrent 5.0–5.3, including category share limits and 5.3 `export_dir` tolerance).
 - Search polling uses per-tab in-flight guards in `searchEngineStore` to prevent overlapping offset desyncs.
 - Backend settings sync uses isolated `auratorrent_*` keys with one-time legacy import from `vuetorrent_*`.

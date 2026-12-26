@@ -697,5 +697,5 @@ export default interface IProvider {
    */
   setBaseURL(url: string): void
   getBaseURL(): string
-  setApiKey(apiKey: string): void
+  setApiKey(apiKey: string, persist?: boolean): void
 }
