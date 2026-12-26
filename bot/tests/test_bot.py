@@ -135,3 +135,10 @@ def test_login_accepts_204_no_content_and_api_key():
         bot.QBITTORRENT_API_KEY = ""
 
     asyncio.run(_run())
+
+
+def test_is_safe_torrent_url_blocks_file_and_javascript():
+    assert bot.is_safe_torrent_url("magnet:?xt=urn:btih:abc") is True
+    assert bot.is_safe_torrent_url("https://example.com/file.torrent") is True
+    assert bot.is_safe_torrent_url("file:///etc/passwd") is False
+    assert bot.is_safe_torrent_url("javascript:alert(1)") is False
