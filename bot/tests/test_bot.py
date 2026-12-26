@@ -90,3 +90,48 @@ def test_rate_limit_window_expires_old_entries():
     # Simulate the window having elapsed by backdating the recorded timestamp.
     bot._command_times[7][0] -= bot.RATE_LIMIT_WINDOW + 1
     assert bot.is_rate_limited(7) is False
+
+
+def test_transition_detects_all_completed_states():
+    assert bot.handle_transition(bot.TorrentState.DOWNLOADING, bot.TorrentState.STALLED_UP, "Ubuntu") is not None
+    assert bot.handle_transition(bot.TorrentState.FORCED_DL, bot.TorrentState.STOPPED_UP, "Debian") is not None
+    assert bot.handle_transition(bot.TorrentState.DOWNLOADING, bot.TorrentState.UPLOADING, "Arch") is not None
+    assert bot.handle_transition(bot.TorrentState.UPLOADING, bot.TorrentState.STALLED_UP, "Arch") is None
+
+
+def test_transition_detects_error_states():
+    msg = bot.handle_transition(bot.TorrentState.DOWNLOADING, bot.TorrentState.MISSING_FILES, "Broken")
+    assert msg is not None
+    assert "missingFiles" in msg
+
+
+def test_login_accepts_204_no_content_and_api_key():
+    import asyncio
+
+    class _FakeResp:
+        def __init__(self, status):
+            self.status = status
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class _FakeSession:
+        closed = False
+
+        def post(self, *args, **kwargs):
+            return _FakeResp(204)
+
+    async def _run():
+        client = bot.QBittorrentClient()
+        bot.QBITTORRENT_API_KEY = ""
+        client._session = _FakeSession()
+        assert await client.login() is True
+
+        bot.QBITTORRENT_API_KEY = "qbt_test_key"
+        assert await client.login() is True
+        bot.QBITTORRENT_API_KEY = ""
+
+    asyncio.run(_run())

@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, mergeProps } from 'vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { useI18nUtils } from '@/composables'
-import { DashboardDisplayMode } from '@/constants/vuetorrent'
+import { DashboardDisplayMode, TorrentState } from '@/constants/vuetorrent'
 import { comparators } from '@/helpers'
 import { useDashboardStore, useNavbarStore, useTorrentStore } from '@/stores'
 import { Torrent } from '@/types/vuetorrent'
@@ -11,10 +11,10 @@ import { Torrent } from '@/types/vuetorrent'
 const { t } = useI18nUtils()
 
 const dashboardStore = useDashboardStore()
-const { torrentCountString, isSelectionMultiple, displayMode } = storeToRefs(dashboardStore)
+const { torrentCountString, isSelectionMultiple, displayMode, compactDensity } = storeToRefs(dashboardStore)
 const { isDrawerOpen } = storeToRefs(useNavbarStore())
 const torrentStore = useTorrentStore()
-const { sortCriterias } = storeToRefs(torrentStore)
+const { sortCriterias, statusFilter, torrents } = storeToRefs(torrentStore)
 
 type SortOption = { title: string; value: keyof Torrent }
 
@@ -97,11 +97,53 @@ function toggleSelectMode() {
   }
   isSelectionMultiple.value = !isSelectionMultiple.value
 }
+
+const quickStatusGroups: { id: string; label: string; color: string; states: TorrentState[] }[] = [
+  { id: 'all', label: 'All', color: 'primary', states: [] },
+  {
+    id: 'downloading',
+    label: 'Downloading',
+    color: 'info',
+    states: [TorrentState.DOWNLOADING, TorrentState.DL_FORCED, TorrentState.META_DOWNLOAD],
+  },
+  {
+    id: 'seeding',
+    label: 'Seeding',
+    color: 'success',
+    states: [TorrentState.UPLOADING, TorrentState.UL_FORCED, TorrentState.UL_STALLED],
+  },
+  {
+    id: 'stalled',
+    label: 'Stalled',
+    color: 'warning',
+    states: [TorrentState.DL_STALLED],
+  },
+  {
+    id: 'error',
+    label: 'Error',
+    color: 'error',
+    states: [TorrentState.ERROR, TorrentState.MISSING_FILES],
+  },
+]
+
+function getGroupCount(states: TorrentState[]): number {
+  if (states.length === 0) return torrents.value.length
+  return torrents.value.filter(item => states.includes(item.state)).length
+}
+
+function isGroupActive(states: TorrentState[]): boolean {
+  if (states.length === 0) return statusFilter.value.length === 0
+  return states.length === statusFilter.value.length && states.every(s => statusFilter.value.includes(s))
+}
+
+function applyQuickStatus(states: TorrentState[]) {
+  statusFilter.value = [...states]
+}
 </script>
 
 <template>
   <TorrentSearchbar v-if="$vuetify.display.mdAndDown" class="my-2" />
-  <div class="d-flex mb-2 align-center">
+  <div class="d-flex mb-2 align-center flex-wrap ga-1">
     <v-tooltip :text="t('dashboard.toggleSelectMode')" location="top">
       <template #activator="{ props }">
         <v-btn :icon="isSelectionMultiple ? 'mdi-checkbox-marked' : 'mdi-checkbox-blank-outline'" v-bind="props" variant="plain" @click="toggleSelectMode" />
@@ -125,6 +167,16 @@ function toggleSelectMode() {
         <v-list-item :title="t('dashboard.displayMode.table')" prepend-icon="mdi-table" @click="displayMode = DashboardDisplayMode.TABLE" />
       </v-list>
     </v-menu>
+    <v-tooltip :text="compactDensity ? 'Switch to Comfortable Density' : 'Switch to Compact Density'" location="top">
+      <template #activator="{ props }">
+        <v-btn
+          :icon="compactDensity ? 'mdi-view-headline' : 'mdi-view-agenda-outline'"
+          :color="compactDensity ? 'accent' : undefined"
+          v-bind="props"
+          variant="plain"
+          @click="compactDensity = !compactDensity" />
+      </template>
+    </v-tooltip>
     <v-tooltip :text="t('dashboard.toggleSortOrder')" location="top">
       <template #activator="{ props }">
         <v-btn :icon="sortOption.reverse ? 'mdi-sort-descending' : 'mdi-sort-ascending'" v-bind="props" variant="plain" @click="inverseSort()" />
@@ -138,13 +190,27 @@ function toggleSelectMode() {
         density="compact"
         hide-details
         variant="solo-filled"
-        :style="`width: ${$vuetify.display.xs || ($vuetify.display.sm && isDrawerOpen) ? 140 : 260}px`"
+        :style="`width: ${$vuetify.display.xs || ($vuetify.display.sm && isDrawerOpen) ? 140 : 240}px`"
         @update:model-value="setSortOption" />
+    </div>
+
+    <div class="d-none d-md-flex align-center ga-1 ml-2">
+      <v-chip
+        v-for="group in quickStatusGroups"
+        :key="group.id"
+        size="small"
+        :color="isGroupActive(group.states) ? group.color : undefined"
+        :variant="isGroupActive(group.states) ? 'tonal' : 'text'"
+        class="cursor-pointer tabular-nums"
+        @click="applyQuickStatus(group.states)">
+        {{ group.label }}
+        <span class="ml-1 opacity-70">{{ getGroupCount(group.states) }}</span>
+      </v-chip>
     </div>
 
     <v-spacer />
 
-    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select mr-2">
+    <div class="d-flex justify-end align-center text-uppercase text-body-medium text-select mr-2 tabular-nums">
       {{ torrentCountString }}
     </div>
   </div>

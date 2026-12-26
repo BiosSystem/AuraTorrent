@@ -1,7 +1,7 @@
-import { useIntervalFn } from '@vueuse/core'
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import { isAxiosError } from 'axios'
 import { acceptHMRUpdate, defineStore, storeToRefs } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useTask } from 'vue-concurrency'
 import { toast } from 'vue3-toastify'
 import { useAppStore } from './app'
@@ -14,21 +14,35 @@ export const useMaindataStore = defineStore('maindata', () => {
   const rid = ref<number>()
   const serverState = shallowRef<Partial<ServerState>>()
   const reconnectAttempts = ref(0)
+  const nextRetryAt = ref(0)
 
   const rawPayload = shallowRef<any>()
 
   const appStore = useAppStore()
   const vueTorrentStore = useVueTorrentStore()
   const { refreshInterval } = storeToRefs(vueTorrentStore)
+  const visibility = useDocumentVisibility()
+  const effectiveInterval = computed(() => (visibility.value === 'hidden' ? Math.max(refreshInterval.value * 4, 15_000) : refreshInterval.value))
 
   const maindataTask = useTask(function* () {
     yield updateMaindata()
   }).drop()
 
-  const { resume: forceMaindataSync, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), refreshInterval, {
+  const { resume: resumeSyncInterval, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), effectiveInterval, {
     immediate: false,
     immediateCallback: true,
   })
+
+  watch(visibility, state => {
+    if (state === 'visible' && appStore.isAuthenticated) {
+      void maindataTask.perform()
+    }
+  })
+
+  function forceMaindataSync() {
+    nextRetryAt.value = 0
+    resumeSyncInterval()
+  }
 
   function syncFromMaindata(fullUpdate: boolean, obj?: Partial<ServerState>) {
     if (fullUpdate) {
@@ -39,6 +53,10 @@ export const useMaindataStore = defineStore('maindata', () => {
   }
 
   async function updateMaindata() {
+    if (nextRetryAt.value > Date.now()) {
+      return
+    }
+
     try {
       const response = await qbit.getMaindata(rid.value)
       rid.value = response.rid
@@ -46,6 +64,7 @@ export const useMaindataStore = defineStore('maindata', () => {
       if (reconnectAttempts.value > 0) {
         toast.success('Connection restored! Full sync complete.', { toastId: 'reconnect-success' })
         reconnectAttempts.value = 0
+        nextRetryAt.value = 0
       }
 
       rawPayload.value = response
@@ -59,12 +78,15 @@ export const useMaindataStore = defineStore('maindata', () => {
     } catch (error: unknown) {
       if (isAxiosError(error) && error.response?.status === 403) {
         console.error('No longer authenticated, logging out...')
+        reconnectAttempts.value = 0
+        nextRetryAt.value = 0
         await appStore.setAuthStatus(false)
         await vueTorrentStore.redirectToLogin()
       } else {
         console.error('Maindata sync failed:', error)
         reconnectAttempts.value++
         const backoffSeconds = Math.min(5 * reconnectAttempts.value, 30)
+        nextRetryAt.value = Date.now() + backoffSeconds * 1000
         toast.warning(`Connection lost. Retrying in ${backoffSeconds}s (Attempt ${reconnectAttempts.value})...`, { toastId: 'reconnect-warning', autoClose: backoffSeconds * 1000 })
         rid.value = undefined
       }

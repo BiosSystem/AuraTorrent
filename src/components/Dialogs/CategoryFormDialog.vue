@@ -4,7 +4,7 @@ import { VForm } from 'vuetify/components/VForm'
 import ServerPathField from '@/components/Core/ServerPathField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
-import { useCategoryStore } from '@/stores'
+import { useAppStore, useCategoryStore } from '@/stores'
 import { Category } from '@/types/qbit/models'
 
 const props = defineProps<{
@@ -17,6 +17,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18nUtils()
+const appStore = useAppStore()
 const categoryStore = useCategoryStore()
 const { isOpened } = useDialog(props.guid)
 
@@ -30,7 +31,17 @@ const formData = reactive<Category>({
   savePath: '',
   downloadPathEnabled: false,
   downloadPath: '',
+  ratioLimit: undefined,
+  seedingTimeLimit: undefined,
+  inactiveSeedingTimeLimit: undefined,
+  shareLimitsMode: undefined,
 })
+
+const shareLimitsModeOptions = [
+  { title: 'Default', value: 'Default' },
+  { title: 'Match Any', value: 'MatchAny' },
+  { title: 'Match All', value: 'MatchAll' },
+]
 
 async function submit() {
   if (!isFormValid.value) return
@@ -58,6 +69,10 @@ onBeforeMount(() => {
   formData.savePath = props.initialCategory?.savePath || ''
   formData.downloadPathEnabled = props.initialCategory?.downloadPathEnabled || false
   formData.downloadPath = props.initialCategory?.downloadPath || ''
+  formData.ratioLimit = props.initialCategory?.ratioLimit
+  formData.seedingTimeLimit = props.initialCategory?.seedingTimeLimit
+  formData.inactiveSeedingTimeLimit = props.initialCategory?.inactiveSeedingTimeLimit
+  formData.shareLimitsMode = props.initialCategory?.shareLimitsMode
 })
 </script>
 
@@ -92,6 +107,25 @@ onBeforeMount(() => {
               {{ $t('dialogs.category.warnEdit') }}
             </div>
           </v-scroll-x-transition>
+
+          <template v-if="appStore.isFeatureAvailable('5.3.0')">
+            <v-divider class="my-4" />
+            <div class="text-subtitle-2 mb-2">Category Share Limits (qBittorrent 5.3+)</div>
+            <v-row dense>
+              <v-col cols="12" sm="6">
+                <v-text-field v-model.number="formData.ratioLimit" type="number" step="0.1" density="compact" label="Ratio Limit (-2 global, -1 unlimited)" clearable />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-text-field v-model.number="formData.seedingTimeLimit" type="number" density="compact" label="Seeding Time (min, -2 global, -1 unlimited)" clearable />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-text-field v-model.number="formData.inactiveSeedingTimeLimit" type="number" density="compact" label="Inactive Seeding Time (min)" clearable />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-select v-model="formData.shareLimitsMode" :items="shareLimitsModeOptions" density="compact" label="Share Limits Mode" clearable />
+              </v-col>
+            </v-row>
+          </template>
         </v-form>
       </v-card-text>
       <v-card-actions>

@@ -33,6 +33,9 @@ class TorrentData(TypedDict, total=False):
     hash: str
     name: str
     state: str
+    progress: float
+    dlspeed: int
+    upspeed: int
 
 import aiohttp
 from aiogram import Bot, Dispatcher
@@ -69,6 +72,7 @@ if os.path.exists(ALLOWED_USERS_FILE):
 QBITTORRENT_URL = os.getenv("QBITTORRENT_URL", "http://localhost:8080")
 QBITTORRENT_USER = os.getenv("QBITTORRENT_USER", "admin")
 QBITTORRENT_PASS = os.getenv("QBITTORRENT_PASS", "adminadmin")
+QBITTORRENT_API_KEY = os.getenv("QBITTORRENT_API_KEY", "").strip()
 POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "10"))
 
 # Per-user command rate limit: at most RATE_LIMIT_MAX commands per
@@ -90,7 +94,15 @@ from enum import Enum
 
 class TorrentState(str, Enum):
     DOWNLOADING = "downloading"
+    FORCED_DL = "forcedDL"
+    STALLED_DL = "stalledDL"
+    META_DL = "metaDL"
     UPLOADING = "uploading"
+    STALLED_UP = "stalledUP"
+    FORCED_UP = "forcedUP"
+    QUEUED_UP = "queuedUP"
+    PAUSED_UP = "pausedUP"
+    STOPPED_UP = "stoppedUP"
     ERROR = "error"
     MISSING_FILES = "missingFiles"
     UNKNOWN = "unknown"
@@ -99,8 +111,26 @@ class TorrentState(str, Enum):
     def _missing_(cls, value):
         return cls.UNKNOWN
 
+
+DOWNLOADING_STATES = {
+    TorrentState.DOWNLOADING,
+    TorrentState.FORCED_DL,
+    TorrentState.STALLED_DL,
+    TorrentState.META_DL,
+}
+
+COMPLETED_STATES = {
+    TorrentState.UPLOADING,
+    TorrentState.STALLED_UP,
+    TorrentState.FORCED_UP,
+    TorrentState.QUEUED_UP,
+    TorrentState.PAUSED_UP,
+    TorrentState.STOPPED_UP,
+}
+
+
 def handle_transition(prev: TorrentState, new: TorrentState, name: str) -> Optional[str]:
-    if prev == TorrentState.DOWNLOADING and new == TorrentState.UPLOADING:
+    if prev in DOWNLOADING_STATES and new in COMPLETED_STATES:
         return _fmt_finished(name)
     if new in (TorrentState.ERROR, TorrentState.MISSING_FILES):
         return _fmt_error(name, new.value)
@@ -210,7 +240,10 @@ class QBittorrentClient:
 
     async def _ensure_session(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
-            self._session = aiohttp.ClientSession(timeout=self._timeout)
+            headers = {}
+            if QBITTORRENT_API_KEY:
+                headers["Authorization"] = f"Bearer {QBITTORRENT_API_KEY}"
+            self._session = aiohttp.ClientSession(timeout=self._timeout, headers=headers)
         return self._session
 
     @retry(
@@ -221,13 +254,15 @@ class QBittorrentClient:
         retry_error_callback=_return_false_on_error
     )
     async def login(self) -> bool:
-        """Authenticate against the qBittorrent API, storing the SID cookie."""
+        """Authenticate against the qBittorrent API (Bearer API key on 5.2+ or SID/QBT_SID cookie)."""
+        if QBITTORRENT_API_KEY:
+            return True
         session = await self._ensure_session()
         login_url = f"{QBITTORRENT_URL}/api/v2/auth/login"
         data = {"username": QBITTORRENT_USER, "password": QBITTORRENT_PASS}
-        
+
         async with session.post(login_url, data=data) as resp:
-            if resp.status == 200:
+            if 200 <= resp.status < 300:
                 return True
             logger.error(f"Login failed: {resp.status}")
             return False
@@ -258,17 +293,53 @@ class QBittorrentClient:
             return None
 
 
+    async def add_torrent(self, urls: str) -> bool:
+        session = await self._ensure_session()
+        async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/add", data={"urls": urls}) as resp:
+            return 200 <= resp.status < 300
+
+    async def pause_torrents(self, hashes: str) -> bool:
+        session = await self._ensure_session()
+        async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/stop", data={"hashes": hashes}) as resp:
+            if 200 <= resp.status < 300:
+                return True
+            if resp.status == 404:
+                async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/pause", data={"hashes": hashes}) as legacy:
+                    return 200 <= legacy.status < 300
+            return False
+
+    async def resume_torrents(self, hashes: str) -> bool:
+        session = await self._ensure_session()
+        async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/start", data={"hashes": hashes}) as resp:
+            if 200 <= resp.status < 300:
+                return True
+            if resp.status == 404:
+                async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/resume", data={"hashes": hashes}) as legacy:
+                    return 200 <= legacy.status < 300
+            return False
+
+    async def delete_torrents(self, hashes: str, delete_files: bool = False) -> bool:
+        session = await self._ensure_session()
+        data = {"hashes": hashes, "deleteFiles": "true" if delete_files else "false"}
+        async with session.post(f"{QBITTORRENT_URL}/api/v2/torrents/delete", data=data) as resp:
+            return 200 <= resp.status < 300
+
+    async def toggle_speed_limits(self) -> bool:
+        session = await self._ensure_session()
+        async with session.post(f"{QBITTORRENT_URL}/api/v2/transfer/toggleSpeedLimitsMode") as resp:
+            return 200 <= resp.status < 300
+
     async def add_feed(self, url: str, path: str = "") -> bool:
         session = await self._ensure_session()
         data = {"url": url, "path": path}
         async with session.post(f"{QBITTORRENT_URL}/api/v2/rss/addFeed", data=data) as resp:
-            return resp.status == 200
+            return 200 <= resp.status < 300
 
     async def remove_feed(self, path: str) -> bool:
         session = await self._ensure_session()
         data = {"path": path}
         async with session.post(f"{QBITTORRENT_URL}/api/v2/rss/removeItem", data=data) as resp:
-            return resp.status == 200
+            return 200 <= resp.status < 300
 
     async def list_feeds(self) -> dict:
         session = await self._ensure_session()
@@ -282,13 +353,13 @@ class QBittorrentClient:
         session = await self._ensure_session()
         data = {"ruleName": ruleName, "ruleDef": json.dumps(ruleDef)}
         async with session.post(f"{QBITTORRENT_URL}/api/v2/rss/setRule", data=data) as resp:
-            return resp.status == 200
+            return 200 <= resp.status < 300
 
     async def remove_rule(self, ruleName: str) -> bool:
         session = await self._ensure_session()
         data = {"ruleName": ruleName}
         async with session.post(f"{QBITTORRENT_URL}/api/v2/rss/removeRule", data=data) as resp:
-            return resp.status == 200
+            return 200 <= resp.status < 300
 
     async def list_rules(self) -> dict:
         session = await self._ensure_session()
@@ -350,7 +421,103 @@ async def broadcast_message(text: str) -> None:
 @dp.message(Command("start"))
 @guarded
 async def cmd_start(message: Message):
-    await message.reply("🟢 AuraBot is active and monitoring qBittorrent!")
+    await message.reply("🟢 AuraBot is active and monitoring qBittorrent! Send /help for available commands.")
+
+
+@dp.message(Command("help"))
+@guarded
+async def cmd_help(message: Message):
+    await message.reply(
+        "🤖 <b>AuraBot Commands</b>\n"
+        "/status — Global torrent counts\n"
+        "/list [filter] — List up to 15 torrents\n"
+        "/add &lt;magnet_or_url&gt; — Add a torrent\n"
+        "/pause &lt;hash|all&gt; — Stop/pause torrent(s)\n"
+        "/resume &lt;hash|all&gt; — Start/resume torrent(s)\n"
+        "/delete &lt;hash&gt; — Remove torrent (keeps files)\n"
+        "/speed — Toggle alternative speed limits\n"
+        "/list_feeds, /add_feed, /remove_feed\n"
+        "/list_rules, /add_rule, /remove_rule",
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("list"))
+@guarded
+async def cmd_list(message: Message):
+    torrents = await qbit.get_torrents()
+    if torrents is None:
+        await message.reply("🔴 Cannot connect to qBittorrent API.")
+        return
+
+    parts = message.text.split(maxsplit=1)
+    query = parts[1].strip().lower() if len(parts) > 1 else ""
+    filtered = [t for t in torrents if not query or query in t.get("name", "").lower() or query in t.get("state", "").lower()]
+    if not filtered:
+        await message.reply("No matching torrents found.")
+        return
+
+    lines = ["📋 <b>Torrents</b>"]
+    for t in filtered[:15]:
+        pct = round(float(t.get("progress", 0)) * 100, 1)
+        short_hash = html.escape(t.get("hash", "")[:8])
+        name = html.escape(t.get("name", "Unknown"))
+        state = html.escape(t.get("state", "unknown"))
+        lines.append(f"• <code>{short_hash}</code> {name} ({pct}% · {state})")
+    if len(filtered) > 15:
+        lines.append(f"\n…and {len(filtered) - 15} more.")
+    await message.reply("\n".join(lines), parse_mode="HTML")
+
+
+@dp.message(Command("add"))
+@guarded
+async def cmd_add(message: Message):
+    parts = message.text.split(maxsplit=1)
+    if len(parts) < 2:
+        await message.reply("Usage: /add <magnet_or_url>")
+        return
+    ok = await qbit.add_torrent(parts[1].strip())
+    await message.reply("✅ Torrent added." if ok else "❌ Failed to add torrent.")
+
+
+@dp.message(Command("pause"))
+@guarded
+async def cmd_pause(message: Message):
+    parts = message.text.split(maxsplit=1)
+    if len(parts) < 2:
+        await message.reply("Usage: /pause <hash|all>")
+        return
+    ok = await qbit.pause_torrents(parts[1].strip())
+    await message.reply("⏸️ Torrent(s) paused." if ok else "❌ Failed to pause torrent(s).")
+
+
+@dp.message(Command("resume"))
+@guarded
+async def cmd_resume(message: Message):
+    parts = message.text.split(maxsplit=1)
+    if len(parts) < 2:
+        await message.reply("Usage: /resume <hash|all>")
+        return
+    ok = await qbit.resume_torrents(parts[1].strip())
+    await message.reply("▶️ Torrent(s) resumed." if ok else "❌ Failed to resume torrent(s).")
+
+
+@dp.message(Command("delete"))
+@guarded
+async def cmd_delete(message: Message):
+    parts = message.text.split(maxsplit=1)
+    if len(parts) < 2:
+        await message.reply("Usage: /delete <hash>")
+        return
+    ok = await qbit.delete_torrents(parts[1].strip(), delete_files=False)
+    await message.reply("🗑️ Torrent removed." if ok else "❌ Failed to remove torrent.")
+
+
+@dp.message(Command("speed"))
+@guarded
+async def cmd_speed(message: Message):
+    ok = await qbit.toggle_speed_limits()
+    await message.reply("⚡ Toggled alternative speed limits." if ok else "❌ Failed to toggle speed limits.")
 
 
 @dp.message(Command("status"))

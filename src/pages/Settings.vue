@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { toast } from 'vue3-toastify'
 import EnhancedEdition from '@/components/Settings/addons/EnhancedEdition.vue'
 import Advanced from '@/components/Settings/Advanced.vue'
@@ -50,6 +50,18 @@ const tabsV = [
 
 const tab = ref('vuetorrent')
 const innerTabV = ref('general')
+const savedPreferencesSnapshot = ref<string>('')
+
+const hasUnsavedChanges = computed(() => {
+  if (!savedPreferencesSnapshot.value || !preferenceStore.preferences) return false
+  return JSON.stringify(preferenceStore.preferences) !== savedPreferencesSnapshot.value
+})
+
+function capturePreferencesSnapshot() {
+  if (preferenceStore.preferences) {
+    savedPreferencesSnapshot.value = JSON.stringify(preferenceStore.preferences)
+  }
+}
 
 const isEnhancedEdition = computed(() => preferenceStore.preferences && Object.keys(preferenceStore.preferences).includes('public_trackers'))
 
@@ -57,6 +69,7 @@ async function saveSettings() {
   await preferenceStore.setPreferences()
   toast.success(t('settings.saveSuccess'))
   await preferenceStore.fetchPreferences()
+  capturePreferencesSnapshot()
 
   if (!preferenceStore.preferences!.alternative_webui_enabled) {
     if ('serviceWorker' in navigator) {
@@ -85,8 +98,8 @@ function handleKeyboardShortcut(e: KeyboardEvent) {
 }
 
 function updateTabHandle() {
-  const tabRouteParam = router.currentRoute.value.params.tab as string
-  const subtabRouteParam = router.currentRoute.value.params.subtab as string
+  const tabRouteParam = (router.currentRoute.value.params.tab || router.currentRoute.value.query.tab) as string
+  const subtabRouteParam = (router.currentRoute.value.params.subtab || router.currentRoute.value.query.subtab) as string
   if (tabRouteParam) {
     if (tabRouteParam === 'vuetorrent' && subtabRouteParam) {
       innerTabV.value = subtabRouteParam
@@ -95,17 +108,34 @@ function updateTabHandle() {
   }
 }
 
+function handleBeforeUnload(e: BeforeUnloadEvent) {
+  if (hasUnsavedChanges.value) {
+    e.preventDefault()
+    e.returnValue = ''
+  }
+}
+
+onBeforeRouteLeave(() => {
+  if (hasUnsavedChanges.value) {
+    return window.confirm('You have unsaved settings changes. Leave without saving?')
+  }
+  return true
+})
+
 watchEffect(() => {
   updateTabHandle()
 })
 
 onMounted(() => {
+  capturePreferencesSnapshot()
   document.addEventListener('keydown', handleKeyboardShortcut)
+  window.addEventListener('beforeunload', handleBeforeUnload)
   updateTabHandle()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', handleKeyboardShortcut)
+  window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 </script>
 

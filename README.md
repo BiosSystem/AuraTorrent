@@ -19,7 +19,7 @@ of BiosSystem proprietary systems is prohibited.
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/BiosSystem/AuraTorrent?color=00ff72&style=flat-square" alt="Version">
-  <img src="https://img.shields.io/badge/qBittorrent-4.4%2B-blue?style=flat-square" alt="qBittorrent">
+  <img src="https://img.shields.io/badge/qBittorrent-4.4%E2%80%935.3-blue?style=flat-square" alt="qBittorrent">
   <img src="https://img.shields.io/github/license/BiosSystem/AuraTorrent?style=flat-square" alt="License">
   <img src="https://img.shields.io/github/stars/BiosSystem/AuraTorrent?style=flat-square&color=00ff72" alt="Stars">
 </p>
@@ -28,11 +28,26 @@ of BiosSystem proprietary systems is prohibited.
   <strong>🌐 Part of the <a href="https://github.com/BiosSystem">BiosSystem Suite</a></strong>
 </p>
 
-**AuraTorrent** is a fast open-source WebUI for qBittorrent. Built on Vue 3 and Vite, it includes dynamic scheduling, real-time telemetry HUDs, and deep customization.
+**AuraTorrent** is a lightweight, fast, open-source WebUI for qBittorrent (`4.4` through `5.3`). Built on Vue 3, Vuetify 4, and Vite 8, it pairs a **1-click Easy / Advanced Mode** (Bento Smart Summary dashboard + full power-user controls) with live bandwidth scheduling, real-time telemetry HUDs, Multi-Daemon switching, and a Telegram companion bot.
 
 <p align="center">
-  <h3>⚡ WebUI Overview & Torrent Dashboard</h3>
-  <img src="docs/screenshots/auratorrent_overview.png" width="800" alt="AuraTorrent Overview" />
+  <h3>✨ Easy Mode — Bento Smart Summary Dashboard</h3>
+  <img src="docs/screenshots/auratorrent_easy_mode.png" width="800" alt="AuraTorrent Easy Mode Bento Smart Summary" />
+</p>
+
+<p align="center">
+  <h3>⚡ Advanced Dashboard & Daily-Task Controls</h3>
+  <img src="docs/screenshots/auratorrent_overview.png" width="800" alt="AuraTorrent Advanced Overview" />
+</p>
+
+<p align="center">
+  <h3>📱 Mobile PWA — Easy Mode & Bottom Thumb Bar</h3>
+  <img src="docs/screenshots/auratorrent_mobile_easy.png" width="320" alt="AuraTorrent Mobile Easy Mode" />
+</p>
+
+<p align="center">
+  <h3>⌘ Global Command Palette (Ctrl/Cmd+K)</h3>
+  <img src="docs/screenshots/auratorrent_command_palette.png" width="800" alt="AuraTorrent Command Palette" />
 </p>
 
 <p align="center">
@@ -60,61 +75,63 @@ of BiosSystem proprietary systems is prohibited.
 ```mermaid
 graph TB
     subgraph Client["Client Layer"]
-        PWA["PWA / Browser"]
+        PWA["PWA / Desktop & Mobile"]
         BOT["Telegram AuraBot"]
     end
 
-    subgraph Frontend["Vue 3 Frontend (Vite)"]
+    subgraph Frontend["Vue 3 + Vuetify 4 + Vite 8 Frontend (~3.1 MB)"]
         ROUTER["Vue Router"]
-        STORE["Pinia Store"]
-        THEME["ThemeLab Engine"]
-        SCHED["Bandwidth Scheduler"]
-        TICKER["Speed Ticker HUD"]
-        CMD["Command Palette"]
+        STORE["Decoupled Pinia Stores"]
+        EASY["Easy Mode Bento Smart Summary"]
+        THEME["ThemeLab Engine (CSS Vars)"]
+        SCHED["Bandwidth Scheduler Runner"]
+        DAEMON["Multi-Daemon + Bearer Auth"]
+        CMD["Command Palette (Ctrl+K)"]
+        MOBILE["Mobile Bottom Thumb Bar"]
     end
 
-    subgraph API["qBittorrent API"]
-        REST["REST API :8080"]
-        AUTH["Session Auth"]
-    end
-
-    subgraph Features["Core Modules"]
-        MATRIX["7x24 Heatmap Matrix"]
-        CSSVAR["CSS Variable Editor"]
-        IDB["IndexedDB Config"]
+    subgraph API["qBittorrent WebAPI (4.4–5.3)"]
+        REST["REST + Sync API :8080"]
+        AUTH["Cookie / Bearer API Key"]
     end
 
     PWA --> ROUTER
     ROUTER --> STORE
     STORE --> REST
     AUTH --> REST
-    THEME --> CSSVAR
-    CSSVAR --> IDB
-    SCHED --> MATRIX
-    MATRIX --> REST
-    TICKER --> STORE
-    CMD --> ROUTER
+    EASY --> STORE
+    THEME --> PWA
+    SCHED --> REST
+    DAEMON --> AUTH
+    CMD --> STORE
+    MOBILE --> STORE
     BOT --> REST
 ```
 
 ## ✨ Features
 
-- **Bandwidth Scheduling Matrix** - Use a 7x24 visual heatmap grid to paint your bandwidth schedule. The UI throttles qBittorrent automatically based on the current hour.
-- **Global Command Palette** - Press `Cmd/Ctrl + K` to jump to specific settings, perform actions, or search torrents instantly.
-- **AuraTheme Engine** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time, then export to JSON using the live CSS variable editor.
-- **Global Speed Ticker** - Press `Ctrl+Shift+T` anywhere to summon a floating, always-on-top HUD sparkline graph of your current I/O speeds.
-- **B-I-O-S Easter Egg** - Type `B-I-O-S` on your keyboard to open the BiosSystem Kernel Diagnostic HUD.
+- **Easy / Advanced Mode (Bento Smart Summary)** - Switch in 1 click between a responsive 4→2→1 Bento Grid executive summary (100% local natural-language Smart Pulse, live SVG throughput sparkline, top downloader/uploader, finishing soonest progress ring, storage & health, recently completed, and anomaly alerts) and the full Advanced dashboard.
+- **Refined Daily-Task UX** - Segmented `Resume / Pause / Delete` top controls with live selection count, 1-click Quick Status pills (`All`, `Downloading`, `Seeding`, `Stalled`, `Error`), Compact/Comfortable row density toggle, sticky torrent name column in Table View, content file-status filter, and a Mobile Bottom Thumb Bar for PWAs.
+- **Lightweight Zero-Bloat Footprint** - Production builds strip mock/faker data, replace WebGL `pixi.js` with a native 2D `<canvas>` piece bar, replace `apexcharts` with a reactive SVG area chart, use local fonts (zero external CDN font requests), and throttle background polling via the Page Visibility API.
+- **Bandwidth Scheduling Matrix** - Paint a 7×24 visual heatmap grid (`Normal`, `Slow`, `Stop`) and toggle **Active** to automatically enforce Alternative Speed Limits or pause all torrents on schedule every minute.
+- **Global Command Palette** - Press `Cmd/Ctrl + K` (or click the `Ctrl+K` chip) to jump to settings tabs, run quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Scheduler, ThemeLab), or search live torrents directly.
+- **AuraTheme Engine Lab** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time with startup persistence, JSON export/import, and reset to defaults.
+- **Multi-Daemon Switcher & API Key Auth** - Manage multiple qBittorrent instances with session-scoped qBittorrent 5.2+ Bearer API key login (optional device persistence) and local-instance recovery on the Login page.
+- **qBittorrent 5.2 / 5.3 Ready** - Numeric semver feature gating, category share limits (`ratioLimit`, `seedingTimeLimit`, `inactiveSeedingTimeLimit`, `shareLimitsMode`), external IPv6 display, unsaved settings navigation warning, and qBit 5.3 `export_dir` tolerance.
+- **Global Speed Ticker & B-I-O-S HUD** - Press `Ctrl+Shift+T` for the floating I/O sparkline HUD, or type `B-I-O-S` (outside inputs) for the BiosSystem Kernel Diagnostic HUD.
 
 ## 📊 Feature Matrix Comparison
 
 | Feature | AuraTorrent | VueTorrent | Flood | Default UI |
 |---|:---:|:---:|:---:|:---:|
-| **Modern Neon Glassmorphism UI** | ✅ | ❌ | ❌ | ❌ |
-| **Mobile Responsive (PWA)** | ✅ | ✅ | ✅ | ❌ |
+| **Easy / Advanced Mode (Bento Smart Summary)** | ✅ | ❌ | ❌ | ❌ |
+| **Modern Dark Glassmorphism & ThemeLab** | ✅ | ❌ | ❌ | ❌ |
+| **Mobile Responsive PWA + Bottom Thumb Bar** | ✅ | ✅ (no thumb bar) | ✅ | ❌ |
+| **qBittorrent 5.2 / 5.3 API & Bearer Auth** | ✅ | ✅ | Partial | ✅ |
 | **Telegram Companion Bot (AuraBot)** | ✅ | ❌ | ❌ | ❌ |
-| **Live Theme Editor Lab** | ✅ | ❌ | ❌ | ❌ |
-| **Multi-Daemon Switcher** | ✅ | ❌ | ❌ | ❌ |
-| **Visual Bandwidth Heatmap** | ✅ | ❌ | ❌ | ❌ |
+| **Multi-Daemon Switcher** | ✅ | ❌ | ✅ | ❌ |
+| **Visual 7×24 Bandwidth Heatmap Runner** | ✅ | ❌ | ❌ | ❌ |
+| **Global Command Palette (`Ctrl+K`)** | ✅ | ❌ | ❌ | ❌ |
 | **Global Speed Ticker HUD** | ✅ | ❌ | ❌ | ❌ |
 
 ## 🖥️ Platform Support
@@ -122,9 +139,9 @@ graph TB
 | Platform | Support | Notes |
 |---|:---:|---|
 | **Windows / macOS / Linux** | ✅ Native | Works in any modern desktop browser. |
-| **iOS / iPadOS** | ✅ PWA | Add to Home Screen for a native app-like experience. |
+| **iOS / iPadOS** | ✅ PWA | Add to Home Screen with full safe-area insets and bottom thumb bar. |
 | **Android** | ✅ PWA | Install via Chrome. Handles `magnet:` links directly. |
-| **Docker / Seedboxes** | ✅ Supported | Mount into your container's WebUI folder. |
+| **Docker / Seedboxes / NAS** | ✅ Supported | Drop-in WebUI zip or standalone hardened nginx container (`~3.1 MB` precache). |
 
 ## 🚀 Quick Start (Production)
 
@@ -162,14 +179,14 @@ docker run -p 8000:80 ghcr.io/biossystem/auratorrent:latest
 
 ## 🤖 Telegram Companion Bot (AuraBot)
 
-AuraBot pushes download-complete and error alerts to Telegram and answers `/status` on demand.
+AuraBot pushes download-complete and error alerts to Telegram, supports qBittorrent 5.2+ (`204 No Content` login and `QBITTORRENT_API_KEY` Bearer auth), and provides `/status`, `/list`, `/add`, `/pause`, `/resume`, `/delete`, `/speed`, `/help`, and RSS management commands (`/list_feeds`, `/add_feed`, `/remove_feed`, `/list_rules`, `/add_rule`, `/remove_rule`).
 
 **Step 1.** Configure it:
 ```bash
 cd bot
 cp .env.example .env
 ```
-*(Set BOT_TOKEN, ALLOWED_USERS, and OWNER_ID)*
+*(Set `BOT_TOKEN`, `ALLOWED_USERS`, `OWNER_ID`, and either `QBITTORRENT_USER`/`QBITTORRENT_PASS` or `QBITTORRENT_API_KEY`)*
 
 **Step 2.** Run it:
 ```bash
@@ -195,11 +212,11 @@ npm install
 npm run dev
 ```
 
-**Step 4.** Open `http://localhost:5173` and connect to your local qBittorrent instance.
+**Step 4.** Open `http://localhost:3000` (or run `npm run dev -- --mode demo` for mock data without a live qBittorrent backend).
 
 ## 📖 Developer Wiki
 
-Review the deep technical insights and step-by-step guides in the **[Developer Wiki](docs/Home.md)** to understand how the system works under the hood.
+Review the deep technical insights and guides in the **[Developer Wiki](docs/Home.md)** to understand how the system works under the hood.
 
 ## More from Bios System
 
@@ -220,9 +237,9 @@ AuraTorrent builds upon the open-source PWA foundation of **VueTorrent**. We att
 
 AuraTorrent enforces strict web security boundaries:
 
-- **Enforced Dependency Audit** - CI runs `npm audit` on every pull request and fails the build on any high-severity finding.
-- **Strict WebUI Sandboxing** - Enforces restricted API communications and secure CORS configurations.
-- **Upstream Parity Security Fixes** - Integrates upstream patches directly from verified VueTorrent pull requests.
+- **Enforced Dependency Audit & Supply Chain Integrity** - CI runs `npm audit` and Dependency Review on every PR, pins GitHub Actions, and signs published container images with `cosign` + SPDX SBOM.
+- **Hardened CSP, COOP & CORP Headers** - Container serves strict `Content-Security-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, and zero external font dependencies.
+- **Session-Scoped Auth & Full Logout Purge** - qBittorrent 5.2+ Bearer API keys default to `sessionStorage`, open-redirect login queries are blocked, RSS links enforce `rel="noopener noreferrer"`, and logout wipes keys and runtime caches.
 
 Review our [Security Policy](SECURITY.md) for detailed guidelines.
 

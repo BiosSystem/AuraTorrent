@@ -1,9 +1,7 @@
 /* ============================================================
    AuraTorrent — BiosSystem Design System
-   Premium Dark Glassmorphism UI — 2026
+   Lightweight Dark Glassmorphism UI — 2026
    ============================================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 ul.no-bullet {
   list-style-type: none;
@@ -49,8 +47,8 @@ ul.no-bullet {
 tr.ripple-fix { transform: translate(0); clip-path: inset(0); }
 
 /* iOS PWA safe areas */
-.ios-padding { padding-top: calc(env(safe-area-inset-top) * 0.5); }
-.ios-margin  { margin-top:  calc(env(safe-area-inset-top) * 0.5); }
+.ios-padding { padding-top: env(safe-area-inset-top, 0px); }
+.ios-margin  { margin-top:  env(safe-area-inset-top, 0px); }
 
 /* ── Grid utilities ── */
 .d-grid { display: grid; }
@@ -68,6 +66,9 @@ tr.ripple-fix { transform: translate(0); clip-path: inset(0); }
    GLOBAL FLONT & FLUID TYPOGRAPHY VARIABLES
    ───────────────────────────────────────────────────────────── */
 :root {
+  --aura-accent: #00ff72;
+  --aura-blur: 24px;
+  --aura-glow: 50%;
   --fluid-font-xs: clamp(0.7rem, 0.65rem + 0.2vw, 0.88rem);
   --fluid-font-sm: clamp(0.78rem, 0.72rem + 0.25vw, 1.0rem);
   --fluid-font-base: clamp(0.88rem, 0.82rem + 0.3vw, 1.15rem);
@@ -77,121 +78,133 @@ tr.ripple-fix { transform: translate(0); clip-path: inset(0); }
 
 body,
 .v-application {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
   font-size: var(--fluid-font-base) !important;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─────────────────────────────────────────────────────────────
-   GLASSMORPHISM SURFACE SYSTEM
-   ───────────────────────────────────────────────────────────── */
-.v-card {
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.065) !important;
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.35),
-    0 1px 4px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
-  border-radius: 18px !important;
-  transition:
-    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+.tabular-nums,
+.v-data-table td,
+.speed-badge {
+  font-variant-numeric: tabular-nums;
 }
 
-/* Translate hover effects strictly restricted to interactive/clickable cards */
+/* ─────────────────────────────────────────────────────────────
+   SURFACE SYSTEM (Solid data canvas + glass chrome)
+   ───────────────────────────────────────────────────────────── */
+.v-card {
+  border: 1px solid color-mix(in oklch, var(--aura-accent, #00ff72) 10%, rgba(255, 255, 255, 0.08)) !important;
+  box-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  border-radius: 14px !important;
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .v-dialog > .v-overlay__content > .v-card,
+  .v-menu > .v-overlay__content > .v-card {
+    backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.45),
+      0 0 calc(var(--aura-glow, 50%) * 0.25px) color-mix(in oklch, var(--aura-accent, #00ff72) 14%, transparent) !important;
+  }
+}
+
+/* Hover effects strictly restricted to interactive/clickable cards */
 .v-card.v-card--link:hover,
 .v-card.interactive-card:hover {
-  transform: translateY(-3px);
+  border-color: color-mix(in oklch, var(--aura-accent, #00ff72) 32%, rgba(255, 255, 255, 0.14)) !important;
   box-shadow:
-    0 12px 36px rgba(0, 212, 255, 0.14),
-    0 2px 8px rgba(0, 212, 255, 0.08),
+    0 6px 20px rgba(0, 0, 0, 0.35),
     inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
-  border-color: rgba(0, 212, 255, 0.22) !important;
 }
 
 /* Glassmorphic App Bar */
 .v-app-bar {
   border-radius: 0 !important;
   border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.065) !important;
-  background: rgba(13, 17, 23, 0.75) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(13, 17, 23, 0.82) !important;
+  backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.24) !important;
 }
 
 /* Glassmorphic Drawer */
 .v-navigation-drawer {
   border-radius: 0 !important;
   border: none !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.065) !important;
-  background: rgba(9, 13, 22, 0.75) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: rgba(9, 13, 22, 0.84) !important;
+  backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(var(--aura-blur, 16px)) saturate(160%) !important;
 }
 
-
 /* ─────────────────────────────────────────────────────────────
-   BUTTONS
+   BUTTONS (crisp, non-jittery hover)
    ───────────────────────────────────────────────────────────── */
 .v-btn {
   text-transform: none !important;
   font-weight: 600 !important;
-  border-radius: 12px !important;
+  border-radius: 10px !important;
   letter-spacing: 0.01em;
   transition:
-    background 0.2s ease,
-    transform 0.15s ease,
-    box-shadow 0.2s ease !important;
-}
-
-.v-btn:hover {
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 6px 20px rgba(0, 212, 255, 0.2) !important;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease !important;
 }
 
 .v-btn:active {
   transform: scale(0.98);
 }
 
-
-
 /* ─────────────────────────────────────────────────────────────
-   LIST ITEMS — hover glow
+   LIST ITEMS
    ───────────────────────────────────────────────────────────── */
 .v-list-item {
   border-radius: 10px !important;
   margin: 2px 6px;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.15s ease;
 }
 
 .v-list-item:hover {
-  background: rgba(0, 255, 114, 0.07) !important;
-  transform: translateX(3px);
+  background: color-mix(in oklch, var(--aura-accent, #00ff72) 8%, transparent) !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
    TYPOGRAPHY UTILITIES
    ───────────────────────────────────────────────────────────── */
 .text-accent {
-  color: #00ff72 !important;
+  color: var(--aura-accent, #00ff72) !important;
   font-weight: 700;
 }
 
 .text-muted {
-  color: rgba(255, 255, 255, 0.45) !important;
+  color: rgba(255, 255, 255, 0.55) !important;
 }
 
 /* ─────────────────────────────────────────────────────────────
-   PROGRESS BARS — accent gradient
+   PROGRESS BARS (preserve semantic per-state colors)
    ───────────────────────────────────────────────────────────── */
 .v-progress-linear__determinate {
-  background: linear-gradient(90deg, #00ff72 0%, #00b84f 100%) !important;
   border-radius: 8px;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────

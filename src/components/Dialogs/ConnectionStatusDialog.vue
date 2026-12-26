@@ -48,6 +48,7 @@ function close() {
               <span v-if="externalIpStore.externalIp">{{ externalIpStore.externalIp }}</span>
               <span v-else class="text-warning">{{ $t('dialogs.connectionStatus.noExternalIp') }}</span>
             </div>
+            <div v-if="maindataStore.serverState?.last_external_address_v6" class="ml-2 text-caption text-grey">IPv6: {{ maindataStore.serverState.last_external_address_v6 }}</div>
           </v-col>
           <v-col cols="12" sm="6" lg="3">
             <div>{{ $t('dialogs.connectionStatus.dht_nodes') }}</div>

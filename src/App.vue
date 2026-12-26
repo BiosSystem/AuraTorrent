@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useIntervalFn } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { onBeforeMount, onMounted, ref, watch, watchEffect, onBeforeUnmount } from 'vue'
 import { toast } from 'vue3-toastify'
@@ -6,13 +7,17 @@ import AddPanel from './components/AddPanel.vue'
 import CommandPalette from './components/Core/CommandPalette.vue'
 import AddTorrentDialog from './components/Dialogs/AddTorrentDialog.vue'
 import DnDZone from './components/DnDZone.vue'
+import MobileBottomBar from './components/Navbar/MobileBottomBar.vue'
 import Navbar from './components/Navbar/Navbar.vue'
 import Sidebar from './components/Navbar/Sidebar.vue'
 import SpeedTicker from './components/SpeedTicker.vue'
 import { useBackendSync, useI18nUtils } from './composables'
 import { TitleOptions } from './constants/vuetorrent'
 import { formatPercent, formatSpeed } from './helpers'
+import { applyAuraTheme, loadAuraTheme } from './helpers/auraTheme'
+import { getScheduledMode, loadBandwidthSchedule, type ScheduleMode } from './helpers/bandwidthScheduler'
 import { backend } from './services/backend'
+import qbit from './services/qbit'
 import {
   useAddTorrentStore,
   useAppStore,
@@ -44,6 +49,67 @@ const vuetorrentStore = useVueTorrentStore()
 const { language, uiTitleCustom, uiTitleType, useBitSpeed } = storeToRefs(vuetorrentStore)
 
 const showBiosHud = ref(false)
+let biosKeyBuffer = ''
+let lastAppliedScheduleMode: ScheduleMode | null = null
+let schedulerPausedTorrents = false
+
+function handleBiosKeydown(e: KeyboardEvent) {
+  const target = e.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+    return
+  }
+  if (e.key.length !== 1) return
+  biosKeyBuffer = (biosKeyBuffer + e.key).slice(-4)
+  if (biosKeyBuffer.toLowerCase() === 'bios') {
+    biosKeyBuffer = ''
+    showBiosHud.value = !showBiosHud.value
+    toast[showBiosHud.value ? 'success' : 'info'](showBiosHud.value ? '⚡ BiosSystem Kernel HUD: Active' : 'HUD Dismissed', { toastId: 'bios-hud', autoClose: 2000 })
+  }
+}
+
+async function evaluateBandwidthSchedule() {
+  if (!appStore.isAuthenticated || !serverState.value) return
+  const { enabled, matrix } = loadBandwidthSchedule()
+  if (!enabled) {
+    lastAppliedScheduleMode = null
+    return
+  }
+
+  const targetMode = getScheduledMode(matrix)
+  if (targetMode === lastAppliedScheduleMode) return
+
+  const isAltSpeedOn = Boolean(serverState.value?.use_alt_speed_limits)
+  try {
+    if (targetMode === 0) {
+      if (isAltSpeedOn) await appStore.toggleAlternativeMode()
+      if (schedulerPausedTorrents) {
+        await qbit.resumeTorrents(['all'])
+        schedulerPausedTorrents = false
+      }
+    } else if (targetMode === 1) {
+      if (!isAltSpeedOn) await appStore.toggleAlternativeMode()
+      if (schedulerPausedTorrents) {
+        await qbit.resumeTorrents(['all'])
+        schedulerPausedTorrents = false
+      }
+    } else if (targetMode === 2) {
+      await qbit.pauseTorrents(['all'])
+      schedulerPausedTorrents = true
+    }
+    lastAppliedScheduleMode = targetMode
+  } catch (err) {
+    console.error('Bandwidth scheduler failed to apply mode:', err)
+  }
+}
+
+function handleScheduleUpdated() {
+  lastAppliedScheduleMode = null
+  void evaluateBandwidthSchedule()
+}
+
+const { resume: startScheduler, pause: stopScheduler } = useIntervalFn(() => void evaluateBandwidthSchedule(), 60_000, {
+  immediate: false,
+})
 
 const backendSyncObjects = [
   useBackendSync(dashboardStore, 'auratorrent_dashboard', {
@@ -102,6 +168,7 @@ function addLaunchQueueConsumer() {
 
 onBeforeMount(() => {
   vuetorrentStore.updateTheme()
+  applyAuraTheme(loadAuraTheme())
   vuetorrentStore.setLanguage(language.value)
   addLaunchQueueConsumer()
 
@@ -110,22 +177,17 @@ onBeforeMount(() => {
 
 onMounted(() => {
   sessionStorage.setItem('vuetorrent_mounted', 'true')
-
-  let keyBuffer = ''
-  window.addEventListener('keydown', e => {
-    keyBuffer = (keyBuffer + e.key).slice(-4)
-    if (keyBuffer.toLowerCase() === 'bios') {
-      keyBuffer = ''
-      showBiosHud.value = !showBiosHud.value
-      toast[showBiosHud.value ? 'success' : 'info'](showBiosHud.value ? '⚡ BiosSystem Kernel HUD: Active' : 'HUD Dismissed', { toastId: 'bios-hud', autoClose: 2000 })
-    }
-  })
+  window.addEventListener('keydown', handleBiosKeydown)
+  window.addEventListener('auratorrent:schedule-updated', handleScheduleUpdated)
 
   void checkAuthentication()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('contextmenu', blockContextMenu)
+  window.removeEventListener('keydown', handleBiosKeydown)
+  window.removeEventListener('auratorrent:schedule-updated', handleScheduleUpdated)
+  stopScheduler()
 })
 
 watch(
@@ -133,6 +195,8 @@ watch(
   async isAuthenticated => {
     if (isAuthenticated) {
       maindataStore.forceMaindataSync()
+      startScheduler()
+      void evaluateBandwidthSchedule()
       await preferencesStore.fetchPreferences()
       await logStore.cleanAndFetchLogs()
 
@@ -144,6 +208,8 @@ watch(
       })
     } else {
       maindataStore.stopMaindataSync()
+      stopScheduler()
+      lastAppliedScheduleMode = null
       backendSyncObjects.forEach(obj => obj.cancelWatcher())
     }
   },
@@ -237,6 +303,7 @@ watchEffect(() => {
     <DnDZone />
     <SpeedTicker v-if="appStore.isAuthenticated" />
     <CommandPalette v-if="appStore.isAuthenticated" />
+    <MobileBottomBar v-if="appStore.isAuthenticated" />
   </v-app>
 </template>
 

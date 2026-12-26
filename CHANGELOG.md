@@ -1,3 +1,48 @@
+## [2.8.0] - 2026-12-26
+
+### Added
+- **Easy / Advanced Mode Toggle:** Added a persisted `Easy | Advanced` segmented switcher in the top navbar (`dashboardStore.uiMode`) using the native View Transitions API (with `prefers-reduced-motion` fallback).
+- **Easy Mode Bento Smart Summary Dashboard (`EasyDashboard.vue` + `smartSummary.ts`):**
+  - 100% local, zero-latency, privacy-first summary engine generating a live natural-language **Smart Pulse** headline and subline from synced `torrents` and `serverState`.
+  - Responsive 4 → 2 → 1 column dark-glassmorphism Bento Grid with CSS Container Queries (`container-type: inline-size`) featuring: **Smart Pulse Hero** (with 1-tap Add, Alt Speed, Pause/Resume All, and clickable KPI counters), **Live Throughput & SVG Sparkline**, **Top Downloader**, **Top Uploader**, **Finishing Soonest** (with conic progress ring), **Storage & Health**, **Recently Completed**, and a dynamic **Needs Attention** anomaly card (errors, stalled downloads, firewall/disconnect, low disk space) that drills straight into Advanced Mode pre-filtered.
+- **Mobile Bottom Thumb Bar (`MobileBottomBar.vue`):** Fixed mobile-only (`< 600px`) glass bottom bar with `env(safe-area-inset-bottom)` for one-handed **Add**, **Easy/Advanced**, **Search**, **Alt Speed**, and **Menu** access.
+- **Unit Tests:** Added `src/helpers/smartSummary.spec.ts` covering empty libraries, top downloaders/uploaders, soonest ETA, recently completed ordering, and anomaly detection.
+
+## [2.7.0] - 2026-12-26
+
+### Performance & Lightness
+- **Bundle Diet (~1.6 MB stripped from production JS):**
+  - Aliased `MockProvider` out of non-demo production builds in `vite.config.ts` so `@faker-js/faker` (~650 KB) is no longer bundled in production.
+  - Replaced `pixi.js` WebGL/WebGPU renderer in `PieceCanvas.vue` with a zero-dependency native HTML5 2D `<canvas>` (~450 KB saved, eliminates WebGL context-loss glitches).
+  - Replaced `apexcharts` / `vue3-apexcharts` in `SpeedGraph.vue` with a lightweight reactive SVG area chart (~500 KB saved, supports DL/UL limit lines and live hover tooltips).
+  - Removed external Google Fonts `@import` from `styles.scss` (zero external network calls, 100% offline and CSP-compliant).
+- **Large-Library Rendering & Idle CPU:** Added native CSS `content-visibility: auto` on `ListView` torrent rows, plus `useDocumentVisibility()` polling throttling in `maindataStore` (slows polling to 15s while tab is hidden and syncs immediately on return).
+
+### Visual Polish & Daily-Task UX
+- **Glassmorphism Hierarchy:** Kept frosted glass strictly on chrome (App Bar, Sidebar, Dialogs, Menus) while making data cards solid/high-contrast with `tabular-nums` alignment, OKLCH `color-mix()` accents, semantic per-state progress bars, calm non-bouncy hover states, and `prefers-reduced-motion` support.
+- **Daily-Task Controls:** Grouped `Resume` / `Pause` / `Delete` into a tinted segmented pill with a live selection count badge in `TopActions.vue`, added 1-click Quick Status Filter pills (`All`, `Downloading`, `Seeding`, `Stalled`, `Error`) and a persisted **Compact / Comfortable** density toggle in `Toolbar.vue`, and added a clickable `Ctrl+K` hint chip inside `TorrentSearchbar.vue`.
+
+### Security & CI
+- **Session-Scoped API Keys & Full Logout Purge:** Bearer API keys now default to `sessionStorage` with an explicit opt-in "Remember on this device" checkbox in `Login.vue`; `logout()` clears API keys and purges non-precache Service Worker caches.
+- **DOMPurify & Nginx Headers:** Enforced `rel="noopener noreferrer"` on sanitized `target="_blank"` RSS links and added `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin` headers to `nginx.conf`.
+- **Release Workflow:** Guarded the optional Discord release webhook step when `WEBHOOK_URL` secret is unset.
+
+## [2.6.0] - 2026-12-26
+
+### Added
+- **ThemeLab Engine:** Wired `--aura-accent`, `--aura-blur`, and `--aura-glow` CSS variables directly into global glassmorphism styles, added automatic theme hydration on startup, and added JSON Import and Reset to Default controls.
+- **Bandwidth Scheduler Matrix:** Added a live 60-second client-side schedule evaluator that enforces Normal, Alternative Speed Limits, and Pause All modes when active, plus an explicit Active toggle, Clear All button, and current-hour indicator.
+- **Global Command Palette (`Ctrl/Cmd+K`):** Added live torrent search (jump directly to torrent details) and quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Open Scheduler, Open ThemeLab), plus fixed Settings tab deep-linking.
+- **Multi-Daemon Switcher & API Key Auth:** Replaced hardcoded placeholder servers with persistent server management (Add/Remove), safe logout-before-switch, qBittorrent 5.2+ Bearer API key login, and a "Reset to Local" recovery option on the Login page.
+- **qBittorrent 5.2/5.3 & UX Parity:** Added qBittorrent 5.3 category share limits (`ratioLimit`, `seedingTimeLimit`, `inactiveSeedingTimeLimit`, `shareLimitsMode`), unsaved Settings navigation warning, external IPv6 display in Connection Status, file-status filter (`All`/`Done`/`Active`/`Skipped`) in Torrent Content, sticky torrent name column in Table View, and iOS PWA safe-area padding fix.
+- **Telegram AuraBot:** Added qBittorrent 5.2+ `204 No Content` login and `QBITTORRENT_API_KEY` Bearer auth support, expanded completion transition states (`stalledUP`, `stoppedUP`, `forcedDL`, etc.), and added `/help`, `/list`, `/add`, `/pause`, `/resume`, `/delete`, and `/speed` commands.
+
+### Fixed
+- Guarded missing `export_dir` / `export_dir_fin` / `scan_dirs` preferences on qBittorrent 5.3 in Download Settings.
+- Replaced lexicographical version checks in `isFeatureAvailable()` with proper numeric semver comparison.
+- Enforced real exponential backoff in `maindataStore` reconnect handling and added an in-flight guard to `searchEngineStore.refreshResults()` to prevent overlapping offset polls.
+- Cleaned up `App.vue` `B-I-O-S` keydown listener on unmount, ignored keystrokes inside text inputs, and suppressed benign `ResizeObserver` loop notifications.
+
 ## [2026-12-25 - Dependabot updates]
 
 - Raise axios, vue, vue-i18n, vite, dompurify, Playwright, eslint-plugin-vue, `@types/node` and the CodeQL actions. (#173, #175 to #179)

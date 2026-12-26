@@ -11,6 +11,14 @@ import vuetify from './plugins/vuetify'
 
 const app = createApp(App)
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('error', event => {
+    if (event.message?.includes('ResizeObserver loop')) {
+      event.stopImmediatePropagation()
+    }
+  })
+}
+
 console.info('%c AuraTorrent Initialized - Bios-System ', 'background: #222; color: #bada55')
 
 app.config.performance = true

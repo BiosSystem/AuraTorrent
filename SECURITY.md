@@ -137,6 +137,14 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
 * **Remediation**:
   All actions across every workflow are now pinned to a specific commit SHA, with the original version kept as a trailing comment for readability. Added `actions/dependency-review-action` as a required PR check that fails on high-severity vulnerable or newly disallowed dependencies. The published container image is now signed keylessly with `cosign` and accompanied by an SPDX SBOM (`anchore/sbom-action`), attested to the image digest, so the image's provenance and contents can be verified with `cosign verify`.
 
+### 9. Session-Scoped API Keys, Logout Cache Purge, DOMPurify Link Hardening & COOP/CORP (v2.7.0)
+* **Target Files**: `src/services/qbit/QbitProvider.ts`, `src/pages/Login.vue`, `src/stores/app.ts`, `src/pages/RssArticles.vue`, `nginx.conf`
+* **Remediation**:
+  * Bearer API keys for qBittorrent 5.2+ now default to `sessionStorage` (cleared automatically on tab/browser close) unless the user explicitly opts into device persistence.
+  * `logout()` clears active API key headers and both browser storage scopes, and purges non-precache runtime Service Worker caches.
+  * Added a `DOMPurify` `afterSanitizeAttributes` hook forcing `rel="noopener noreferrer"` on `target="_blank"` links in untrusted RSS HTML descriptions.
+  * Added `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin` headers in `nginx.conf` and removed the external Google Fonts `@import` from `src/styles/styles.scss`.
+
 ---
 
 ## Secure Deployment Guidelines

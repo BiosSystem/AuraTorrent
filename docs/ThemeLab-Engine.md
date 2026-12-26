@@ -1,25 +1,16 @@
 # ThemeLab Engine
 
-The ThemeLab Engine is AuraTorrent's dynamic CSS customization framework. It allows users to modify the visual appearance of the application in real-time, tweaking everything from neon glow intensities to background blur radii.
+The ThemeLab Engine (`src/helpers/auraTheme.ts` + `src/components/Dialogs/ThemeLabDialog.vue`) is AuraTorrent's live CSS customization engine.
 
 ## How It Works
 
-ThemeLab operates entirely at runtime by manipulating CSS Custom Properties (Variables) attached to the `:root` element. 
+ThemeLab updates three CSS custom properties on `:root` (`document.documentElement.style`), which are consumed by `src/styles/styles.scss`:
+- `--aura-accent` — Accent hex color used for glass borders and glow accents.
+- `--aura-blur` — Glassmorphism `backdrop-filter: blur(...)` radius (`0px`–`40px`).
+- `--aura-glow` — Ambient neon glow intensity (`0%`–`100%`).
 
-### State Persistence
+## State Persistence, Import & Export
 
-1. **Reactive Store**: The `ThemeStore` (Pinia) holds a reactive object representing all customizable properties (e.g., `--primary-color`, `--glass-blur`).
-2. **IndexedDB Backup**: Because `localStorage` is synchronous and can block the main thread, ThemeLab persists the active theme configuration asynchronously to `IndexedDB` using the localforage library.
-3. **DOM Injection**: A Vue watcher observes the `ThemeStore` and dynamically updates the `document.documentElement.style` properties whenever a value changes.
-
-## Glassmorphism
-
-AuraTorrent heavily utilizes the `backdrop-filter` CSS property to achieve its signature glassmorphism look. The ThemeLab engine allows tuning of:
-- `backdrop-filter: blur(Xpx)`
-- `background-color: rgba(X, X, X, Y)` (Opacity control)
-
-This ensures the UI can adapt to visually busy wallpapers without compromising text readability.
-
-## Exporting Themes
-
-Themes can be exported as JSON payloads. This simply serializes the `ThemeStore` state object into a string, allowing users to share their creations or back them up.
+- Saved configurations persist in `localStorage` under `aura_custom_theme` and are automatically hydrated on startup in `src/App.vue`.
+- All loaded and imported JSON payloads are sanitized (valid hex accent, clamped blur and glow ranges).
+- Use **Export** to download `aura-theme.json`, **Import** to load a shared JSON file, and **Reset** to restore BiosSystem defaults.
