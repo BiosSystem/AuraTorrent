@@ -1,3 +1,13 @@
+## [2.8.0] - 2026-12-26
+
+### Added
+- **Easy / Advanced Mode Toggle:** Added a persisted `Easy | Advanced` segmented switcher in the top navbar (`dashboardStore.uiMode`) using the native View Transitions API (with `prefers-reduced-motion` fallback).
+- **Easy Mode Bento Smart Summary Dashboard (`EasyDashboard.vue` + `smartSummary.ts`):**
+  - 100% local, zero-latency, privacy-first summary engine generating a live natural-language **Smart Pulse** headline and subline from synced `torrents` and `serverState`.
+  - Responsive 4 → 2 → 1 column dark-glassmorphism Bento Grid with CSS Container Queries (`container-type: inline-size`) featuring: **Smart Pulse Hero** (with 1-tap Add, Alt Speed, Pause/Resume All, and clickable KPI counters), **Live Throughput & SVG Sparkline**, **Top Downloader**, **Top Uploader**, **Finishing Soonest** (with conic progress ring), **Storage & Health**, **Recently Completed**, and a dynamic **Needs Attention** anomaly card (errors, stalled downloads, firewall/disconnect, low disk space) that drills straight into Advanced Mode pre-filtered.
+- **Mobile Bottom Thumb Bar (`MobileBottomBar.vue`):** Fixed mobile-only (`< 600px`) glass bottom bar with `env(safe-area-inset-bottom)` for one-handed **Add**, **Easy/Advanced**, **Search**, **Alt Speed**, and **Menu** access.
+- **Unit Tests:** Added `src/helpers/smartSummary.spec.ts` covering empty libraries, top downloaders/uploaders, soonest ETA, recently completed ordering, and anomaly detection.
+
 ## [2.7.0] - 2026-12-26
 
 ### Performance & Lightness

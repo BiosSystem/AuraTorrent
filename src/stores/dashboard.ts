@@ -17,6 +17,20 @@ export const useDashboardStore = defineStore(
     const latestSelectedTorrent = ref<string>()
     const displayMode = ref(DashboardDisplayMode.LIST)
     const compactDensity = ref(false)
+    const uiMode = ref<'easy' | 'advanced'>('advanced')
+
+    function setUiMode(mode: 'easy' | 'advanced') {
+      if (uiMode.value === mode) return
+      const doc = typeof document !== 'undefined' ? (document as Document & { startViewTransition?: (cb: () => void) => void }) : undefined
+      const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      if (doc?.startViewTransition && !reducedMotion) {
+        doc.startViewTransition(() => {
+          uiMode.value = mode
+        })
+      } else {
+        uiMode.value = mode
+      }
+    }
 
     const { t } = useI18nUtils()
     const torrentStore = useTorrentStore()
@@ -139,6 +153,8 @@ export const useDashboardStore = defineStore(
       latestSelectedTorrent,
       displayMode,
       compactDensity,
+      uiMode,
+      setUiMode,
       torrentCountString,
       isTorrentInSelection,
       selectTorrent,
@@ -154,13 +170,14 @@ export const useDashboardStore = defineStore(
         latestSelectedTorrent.value = undefined
         displayMode.value = DashboardDisplayMode.LIST
         compactDensity.value = false
+        uiMode.value = 'advanced'
       },
     }
   },
   {
     persistence: {
       enabled: true,
-      storageItems: [{ storage: localStorage, includePaths: ['displayMode', 'compactDensity'] }],
+      storageItems: [{ storage: localStorage, includePaths: ['displayMode', 'compactDensity', 'uiMode'] }],
     },
   }
 )

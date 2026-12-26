@@ -7,6 +7,7 @@ import AddPanel from './components/AddPanel.vue'
 import CommandPalette from './components/Core/CommandPalette.vue'
 import AddTorrentDialog from './components/Dialogs/AddTorrentDialog.vue'
 import DnDZone from './components/DnDZone.vue'
+import MobileBottomBar from './components/Navbar/MobileBottomBar.vue'
 import Navbar from './components/Navbar/Navbar.vue'
 import Sidebar from './components/Navbar/Sidebar.vue'
 import SpeedTicker from './components/SpeedTicker.vue'
@@ -302,6 +303,7 @@ watchEffect(() => {
     <DnDZone />
     <SpeedTicker v-if="appStore.isAuthenticated" />
     <CommandPalette v-if="appStore.isAuthenticated" />
+    <MobileBottomBar v-if="appStore.isAuthenticated" />
   </v-app>
 </template>
 

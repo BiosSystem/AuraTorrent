@@ -3,6 +3,7 @@ import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import EasyDashboard from '@/components/Dashboard/EasyDashboard.vue'
 import TRC from '@/components/Dashboard/RightClick.vue'
 import Toolbar from '@/components/Dashboard/Toolbar.vue'
 import GridView from '@/components/Dashboard/Views/Grid/GridView.vue'
@@ -19,7 +20,7 @@ const { height: deviceHeight, mdAndDown } = useDisplay()
 const { t } = useI18nUtils()
 const router = useRouter()
 const dashboardStore = useDashboardStore()
-const { paginatedTorrents, currentPage, pageCount, isSelectionMultiple, selectedTorrents, displayMode } = storeToRefs(dashboardStore)
+const { paginatedTorrents, currentPage, pageCount, isSelectionMultiple, selectedTorrents, displayMode, uiMode } = storeToRefs(dashboardStore)
 const dialogStore = useDialogStore()
 const torrentStore = useTorrentStore()
 const { processedTorrents: torrents } = storeToRefs(torrentStore)
@@ -209,7 +210,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="pt-2 px-1 px-sm-4">
+  <EasyDashboard v-if="uiMode === 'easy'" />
+  <div v-else class="pt-2 px-1 px-sm-4">
     <Toolbar />
 
     <v-row class="ma-0 pa-0">

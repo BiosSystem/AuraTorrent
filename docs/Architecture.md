@@ -15,6 +15,7 @@ AuraTorrent is built on a modern, reactive frontend stack designed for speed, lo
 2. **Bandwidth Scheduler (`src/helpers/bandwidthScheduler.ts`)**: Evaluates the 7×24 Mon–Sun matrix every 60 seconds when enabled and authenticated, toggling Alternative Speed Limits or pausing/resuming torrents.
 3. **Multi-Daemon Manager (`src/helpers/daemons.ts` + `QbitProvider.ts`)**: Persists custom qBittorrent server endpoints (`auratorrent_daemons`), supports qBittorrent 5.2+ `Authorization: Bearer` API keys, and performs safe logout-before-switch with local fallback on the Login page.
 4. **Global Command Palette (`src/components/Core/CommandPalette.vue`)**: Indexes live torrents, quick actions, and Settings deep-links behind `Cmd/Ctrl+K`.
+5. **Easy Mode Smart Summary Engine (`src/helpers/smartSummary.ts` + `EasyDashboard.vue`)**: Pure, zero-dependency reactive summary layer computing natural-language status headlines, top downloader/uploader, soonest ETA, recent completions, and health anomalies in a CSS Container-Query Bento Grid.
 
 ## qBittorrent API Integration
 

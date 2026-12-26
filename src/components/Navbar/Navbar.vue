@@ -8,10 +8,12 @@ import TopContainer from './TopWidgets/TopContainer.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
 import { type DaemonConfig, getActiveDaemonId, loadDaemons, saveDaemons, setActiveDaemonId } from '@/helpers/daemons'
 import qbit from '@/services/qbit'
-import { useAppStore, useNavbarStore } from '@/stores'
+import { useAppStore, useDashboardStore, useNavbarStore } from '@/stores'
 
 const router = useRouter()
 const appStore = useAppStore()
+const dashboardStore = useDashboardStore()
+const { uiMode } = storeToRefs(dashboardStore)
 const { isDrawerOpen } = storeToRefs(useNavbarStore())
 
 const servers = ref<DaemonConfig[]>(loadDaemons())
@@ -113,6 +115,18 @@ onUnmounted(() => {
       <span v-if="$vuetify.display.smAndUp">Torrent</span>
     </div>
 
+    <!-- Easy / Advanced UI Mode Toggle -->
+    <div class="mode-toggle ml-2" role="group" aria-label="Dashboard mode">
+      <button type="button" class="mode-toggle__btn" :class="{ 'mode-toggle__btn--active': uiMode === 'easy' }" @click="dashboardStore.setUiMode('easy')">
+        <v-icon size="15">mdi-sparkles</v-icon>
+        <span class="d-none d-sm-inline">Easy</span>
+      </button>
+      <button type="button" class="mode-toggle__btn" :class="{ 'mode-toggle__btn--active': uiMode === 'advanced' }" @click="dashboardStore.setUiMode('advanced')">
+        <v-icon size="15">mdi-tune-variant</v-icon>
+        <span class="d-none d-sm-inline">Advanced</span>
+      </button>
+    </div>
+
     <!-- Multi-Daemon Server Switcher -->
     <div v-if="$vuetify.display.mdAndUp" class="daemon-switcher ml-4" @click="switcherOpen = !switcherOpen">
       <span class="daemon-switcher__dot" />
@@ -188,6 +202,42 @@ onUnmounted(() => {
   align-items: center;
   font-size: larger;
   font-weight: 700;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  gap: 2px;
+}
+
+.mode-toggle__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+
+  &:hover {
+    color: #fff;
+  }
+
+  &--active {
+    background: color-mix(in oklch, var(--aura-accent, #00ff72) 18%, rgba(255, 255, 255, 0.06));
+    color: var(--aura-accent, #00ff72);
+  }
 }
 
 .daemon-menu {

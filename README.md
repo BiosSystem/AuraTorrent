@@ -99,6 +99,7 @@ graph TB
 
 ## ✨ Features
 
+- **Easy / Advanced Mode (Bento Smart Summary)** - Toggle between a responsive Bento Grid executive summary (live natural-language pulse, top downloader/uploader, finishing soonest, recently completed, and anomaly alerts) and the full Advanced torrent dashboard, plus a mobile bottom thumb bar for PWAs.
 - **Bandwidth Scheduling Matrix** - Paint a 7x24 visual heatmap grid (`Normal`, `Slow`, `Stop`) and toggle **Active** to automatically enforce Alternative Speed Limits or pause all torrents on schedule every minute.
 - **Global Command Palette** - Press `Cmd/Ctrl + K` to jump to settings tabs, run quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Scheduler, ThemeLab), or search live torrents directly.
 - **AuraTheme Engine Lab** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time with startup persistence, JSON export/import, and reset to defaults.
