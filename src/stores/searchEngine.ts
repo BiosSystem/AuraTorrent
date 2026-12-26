@@ -10,6 +10,7 @@ export const useSearchEngineStore = defineStore(
   () => {
     const searchData = ref<SearchData[]>([])
     const searchPlugins = ref<SearchPlugin[]>([])
+    const inFlightTabs = new Set<string>()
 
     function createNewTab() {
       searchData.value.push({
@@ -40,10 +41,18 @@ export const useSearchEngineStore = defineStore(
     }
 
     async function refreshResults(tab: SearchData) {
-      const response = await qbit.getSearchResults(tab.id, tab.results.length)
-      tab.results.push(...response.results)
+      if (inFlightTabs.has(tab.uniqueId)) {
+        return 'Running'
+      }
+      inFlightTabs.add(tab.uniqueId)
+      try {
+        const response = await qbit.getSearchResults(tab.id, tab.results.length)
+        tab.results.push(...response.results)
 
-      return response.status
+        return response.status
+      } finally {
+        inFlightTabs.delete(tab.uniqueId)
+      }
     }
 
     async function stopSearch(tab: SearchData) {

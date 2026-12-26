@@ -5,6 +5,7 @@ import { useDisplay } from 'vuetify'
 import { VVirtualScroll } from 'vuetify/components/VVirtualScroll'
 import ContentNode from './ContentNode.vue'
 import ContentFilterDialog from '@/components/Dialogs/ContentFilterDialog.vue'
+import { FilePriority } from '@/constants/qbit'
 import { useContentStore, useDialogStore } from '@/stores'
 import { Torrent, TreeNode } from '@/types/vuetorrent'
 
@@ -14,6 +15,19 @@ const { height: deviceHeight } = useDisplay()
 const contentStore = useContentStore()
 const { rightClickProperties, filenameFilter, flatTree, internalSelection, selectedNodes, lastSelected, timerForcedPause, isTimerActive } = storeToRefs(contentStore)
 const dialogStore = useDialogStore()
+
+const statusFilter = ref<'all' | 'completed' | 'incomplete' | 'unwanted'>('all')
+
+const filteredFlatTree = computed(() => {
+  if (statusFilter.value === 'all') return flatTree.value
+  return flatTree.value.filter(node => {
+    if (node.type === 'folder') return true
+    if (statusFilter.value === 'unwanted') return node.priority === FilePriority.DO_NOT_DOWNLOAD
+    if (statusFilter.value === 'completed') return node.progress >= 1
+    if (statusFilter.value === 'incomplete') return node.progress < 1 && node.priority !== FilePriority.DO_NOT_DOWNLOAD
+    return true
+  })
+})
 
 const scrollView = ref<VVirtualScroll>()
 
@@ -142,8 +156,15 @@ function handleKeyboardInput(e: KeyboardEvent) {
 
 <template>
   <v-card>
-    <div class="mt-2 mx-3 d-flex flex-gap align-center">
-      <v-text-field v-model="filenameFilter" hide-details clearable :placeholder="$t('torrentDetail.content.filter_placeholder')" @keydown.stop />
+    <div class="mt-2 mx-3 d-flex flex-gap align-center flex-wrap">
+      <v-text-field v-model="filenameFilter" hide-details clearable :placeholder="$t('torrentDetail.content.filter_placeholder')" class="flex-grow-1" @keydown.stop />
+
+      <v-btn-toggle v-model="statusFilter" mandatory density="compact" color="accent" variant="outlined">
+        <v-btn value="all" size="small">All</v-btn>
+        <v-btn value="completed" size="small">Done</v-btn>
+        <v-btn value="incomplete" size="small">Active</v-btn>
+        <v-btn value="unwanted" size="small">Skipped</v-btn>
+      </v-btn-toggle>
 
       <v-tooltip :text="$t('torrentDetail.content.filter.activator')" location="bottom">
         <template #activator="{ props: tooltipProps }">
@@ -158,7 +179,7 @@ function handleKeyboardInput(e: KeyboardEvent) {
       </v-tooltip>
     </div>
 
-    <v-virtual-scroll ref="scrollView" :items="flatTree" :height="height" item-height="68" class="pa-2">
+    <v-virtual-scroll ref="scrollView" :items="filteredFlatTree" :height="height" item-height="68" class="pa-2">
       <template #default="{ item }">
         <ContentNode :node="item" @right-click="onRightClick" />
       </template>

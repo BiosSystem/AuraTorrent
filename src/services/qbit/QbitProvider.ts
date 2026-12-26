@@ -39,12 +39,16 @@ export default class QBitProvider implements IProvider {
 
   private constructor() {
     const savedURL = typeof window !== 'undefined' ? localStorage.getItem('auratorrent_active_server_url') : null
+    const savedApiKey = typeof window !== 'undefined' ? localStorage.getItem('auratorrent_active_api_key') : null
     this.axios = axios.create({
       baseURL: savedURL || 'api/v2',
       timeout: 15000,
     })
 
     this.axios.defaults.headers.post['Content-Type'] = 'application/x-www-form-urlencoded'
+    if (savedApiKey) {
+      this.axios.defaults.headers.common.Authorization = `Bearer ${savedApiKey}`
+    }
 
     this.axios.interceptors.response.use(
       response => response,
@@ -86,6 +90,28 @@ export default class QBitProvider implements IProvider {
         localStorage.setItem('auratorrent_active_server_url', url)
       } else {
         localStorage.removeItem('auratorrent_active_server_url')
+      }
+    }
+  }
+
+  public getBaseURL(): string {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('auratorrent_active_server_url') ?? ''
+    }
+    return ''
+  }
+
+  public setApiKey(apiKey: string) {
+    const trimmed = apiKey.trim()
+    if (trimmed) {
+      this.axios.defaults.headers.common.Authorization = `Bearer ${trimmed}`
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('auratorrent_active_api_key', trimmed)
+      }
+    } else {
+      delete this.axios.defaults.headers.common.Authorization
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('auratorrent_active_api_key')
       }
     }
   }
@@ -793,12 +819,17 @@ export default class QBitProvider implements IProvider {
   }
 
   async createCategory(cat: Category): Promise<void> {
-    return this.post('/torrents/createCategory', {
+    const params: Parameters = {
       category: cat.name,
       savePath: cat.savePath,
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
-    }).then(res => res.data)
+    }
+    if (cat.ratioLimit !== undefined) params.ratioLimit = cat.ratioLimit
+    if (cat.seedingTimeLimit !== undefined) params.seedingTimeLimit = cat.seedingTimeLimit
+    if (cat.inactiveSeedingTimeLimit !== undefined) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
+    if (cat.shareLimitsMode !== undefined) params.shareLimitsMode = cat.shareLimitsMode
+    return this.post('/torrents/createCategory', params).then(res => res.data)
   }
 
   async setCategory(hashes: string[], category: string): Promise<void> {
@@ -809,12 +840,16 @@ export default class QBitProvider implements IProvider {
   }
 
   async editCategory(cat: Category): Promise<void> {
-    const params = {
+    const params: Parameters = {
       category: cat.name,
       savePath: cat.savePath,
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
     }
+    if (cat.ratioLimit !== undefined) params.ratioLimit = cat.ratioLimit
+    if (cat.seedingTimeLimit !== undefined) params.seedingTimeLimit = cat.seedingTimeLimit
+    if (cat.inactiveSeedingTimeLimit !== undefined) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
+    if (cat.shareLimitsMode !== undefined) params.shareLimitsMode = cat.shareLimitsMode
 
     return this.post('/torrents/editCategory', params).then(res => res.data)
   }

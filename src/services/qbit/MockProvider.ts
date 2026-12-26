@@ -1742,4 +1742,12 @@ export default class MockProvider implements IProvider {
   setBaseURL(_: string): void {
     // mock no-op
   }
+
+  getBaseURL(): string {
+    return ''
+  }
+
+  setApiKey(_: string): void {
+    // mock no-op
+  }
 }

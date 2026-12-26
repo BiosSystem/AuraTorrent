@@ -1,30 +1,28 @@
 # Execution Architecture
 
-AuraTorrent is built on a modern, reactive frontend stack designed for speed, low overhead, and deep integration with the qBittorrent Web API.
+AuraTorrent is built on a modern, reactive frontend stack designed for speed, low overhead, and deep integration with the qBittorrent 4.4–5.3 Web API.
 
 ## Frontend Stack
 
-- **Framework**: Vue 3 (Composition API)
-- **Build Tool**: Vite
-- **State Management**: Pinia
-- **Styling**: SCSS + ThemeLab CSS Variables
+- **Framework**: Vue 3 (Composition API) + Vuetify 4
+- **Build Tool**: Vite 8 (Rolldown minifier + `vite-plugin-pwa`)
+- **State Management**: Decoupled Pinia stores (`maindataStore` broadcasts incremental sync payloads to `torrents`, `categories`, `tags`, `trackers`, `navbar`, and `dashboard`)
+- **Styling**: SCSS + ThemeLab CSS Custom Properties (`--aura-accent`, `--aura-blur`, `--aura-glow`)
 
-## State Management & Reactivity
+## Core Modules & Engines
 
-The application state is heavily decentralized into modular Pinia stores:
-
-1. **TorrentStore**: Manages the local cache of torrent objects, applying incremental diffs received from the qBittorrent sync API.
-2. **MainDataStore**: Holds global application state, server metrics, and API connection status.
-3. **ThemeStore**: Manages the active ThemeLab preset and handles serialization to IndexedDB.
+1. **ThemeLab (`src/helpers/auraTheme.ts`)**: Sanitizes, applies, imports/exports, and persists CSS variables in `localStorage` (`aura_custom_theme`), hydrated automatically on startup in `src/App.vue`.
+2. **Bandwidth Scheduler (`src/helpers/bandwidthScheduler.ts`)**: Evaluates the 7×24 Mon–Sun matrix every 60 seconds when enabled and authenticated, toggling Alternative Speed Limits or pausing/resuming torrents.
+3. **Multi-Daemon Manager (`src/helpers/daemons.ts` + `QbitProvider.ts`)**: Persists custom qBittorrent server endpoints (`auratorrent_daemons`), supports qBittorrent 5.2+ `Authorization: Bearer` API keys, and performs safe logout-before-switch with local fallback on the Login page.
+4. **Global Command Palette (`src/components/Core/CommandPalette.vue`)**: Indexes live torrents, quick actions, and Settings deep-links behind `Cmd/Ctrl+K`.
 
 ## qBittorrent API Integration
 
-AuraTorrent heavily relies on the `/api/v2/sync/maindata` endpoint. Instead of repeatedly querying all torrents, the frontend maintains a local state tree and only requests incremental changes since the last `rid` (Response ID). This drastically reduces CPU and network overhead for seedboxes with thousands of torrents.
-
-### Polling Loop
-
-The primary synchronization loop runs inside a Vue composable. It dynamically adjusts its polling frequency based on the window visibility state (using the Page Visibility API) to conserve resources when the PWA is backgrounded.
+- Uses `/api/v2/sync/maindata` with incremental `rid` diffs and real exponential reconnect backoff in `maindataStore`.
+- Feature availability is gated via numeric semver comparison in `appStore.isFeatureAvailable()` (supporting qBittorrent 5.0–5.3, including category share limits and 5.3 `export_dir` tolerance).
+- Search polling uses per-tab in-flight guards in `searchEngineStore` to prevent overlapping offset desyncs.
+- Backend settings sync uses isolated `auratorrent_*` keys with one-time legacy import from `vuetorrent_*`.
 
 ## PWA & Offline Support
 
-Vite's PWA plugin is utilized to generate a Service Worker that aggressively caches the static assets (`index.html`, JS, CSS). This ensures AuraTorrent loads instantly from disk, even on slow connections, before attempting to fetch the latest torrent data from the API.
+`vite-plugin-pwa` generates a Service Worker (`sw.js`) caching static assets and fonts while keeping navigation `NetworkOnly`, with full `env(safe-area-inset-top)` iOS PWA safe-area handling.

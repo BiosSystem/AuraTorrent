@@ -49,8 +49,8 @@ ul.no-bullet {
 tr.ripple-fix { transform: translate(0); clip-path: inset(0); }
 
 /* iOS PWA safe areas */
-.ios-padding { padding-top: calc(env(safe-area-inset-top) * 0.5); }
-.ios-margin  { margin-top:  calc(env(safe-area-inset-top) * 0.5); }
+.ios-padding { padding-top: env(safe-area-inset-top, 0px); }
+.ios-margin  { margin-top:  env(safe-area-inset-top, 0px); }
 
 /* ── Grid utilities ── */
 .d-grid { display: grid; }
@@ -68,6 +68,9 @@ tr.ripple-fix { transform: translate(0); clip-path: inset(0); }
    GLOBAL FLONT & FLUID TYPOGRAPHY VARIABLES
    ───────────────────────────────────────────────────────────── */
 :root {
+  --aura-accent: #00ff72;
+  --aura-blur: 24px;
+  --aura-glow: 50%;
   --fluid-font-xs: clamp(0.7rem, 0.65rem + 0.2vw, 0.88rem);
   --fluid-font-sm: clamp(0.78rem, 0.72rem + 0.25vw, 1.0rem);
   --fluid-font-base: clamp(0.88rem, 0.82rem + 0.3vw, 1.15rem);
@@ -88,11 +91,12 @@ body,
    GLASSMORPHISM SURFACE SYSTEM
    ───────────────────────────────────────────────────────────── */
 .v-card {
-  backdrop-filter: blur(24px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.065) !important;
+  backdrop-filter: blur(var(--aura-blur, 24px)) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(var(--aura-blur, 24px)) saturate(180%) !important;
+  border: 1px solid color-mix(in srgb, var(--aura-accent, #00ff72) 10%, rgba(255, 255, 255, 0.065)) !important;
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.35),
+    0 0 calc(var(--aura-glow, 50%) * 0.3px) color-mix(in srgb, var(--aura-accent, #00ff72) 12%, transparent),
     0 1px 4px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
   border-radius: 18px !important;

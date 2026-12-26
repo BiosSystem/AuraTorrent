@@ -99,9 +99,11 @@ graph TB
 
 ## ✨ Features
 
-- **Bandwidth Scheduling Matrix** - Use a 7x24 visual heatmap grid to paint your bandwidth schedule. The UI throttles qBittorrent automatically based on the current hour.
-- **Global Command Palette** - Press `Cmd/Ctrl + K` to jump to specific settings, perform actions, or search torrents instantly.
-- **AuraTheme Engine** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time, then export to JSON using the live CSS variable editor.
+- **Bandwidth Scheduling Matrix** - Paint a 7x24 visual heatmap grid (`Normal`, `Slow`, `Stop`) and toggle **Active** to automatically enforce Alternative Speed Limits or pause all torrents on schedule every minute.
+- **Global Command Palette** - Press `Cmd/Ctrl + K` to jump to settings tabs, run quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Scheduler, ThemeLab), or search live torrents directly.
+- **AuraTheme Engine Lab** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time with startup persistence, JSON export/import, and reset to defaults.
+- **Multi-Daemon Switcher & API Key Auth** - Manage multiple qBittorrent instances (with qBittorrent 5.2+ Bearer API key login and local-instance recovery on the Login page).
+- **qBittorrent 5.2 / 5.3 Ready** - Full semver feature gating, category share limits, external IPv6 display, unsaved settings protection, content file-status filtering, and sticky table name columns.
 - **Global Speed Ticker** - Press `Ctrl+Shift+T` anywhere to summon a floating, always-on-top HUD sparkline graph of your current I/O speeds.
 - **B-I-O-S Easter Egg** - Type `B-I-O-S` on your keyboard to open the BiosSystem Kernel Diagnostic HUD.
 
@@ -162,7 +164,7 @@ docker run -p 8000:80 ghcr.io/biossystem/auratorrent:latest
 
 ## 🤖 Telegram Companion Bot (AuraBot)
 
-AuraBot pushes download-complete and error alerts to Telegram and answers `/status` on demand.
+AuraBot pushes download-complete and error alerts to Telegram, supports qBittorrent 5.2+ (`204 No Content` login and `QBITTORRENT_API_KEY` Bearer auth), and provides `/status`, `/list`, `/add`, `/pause`, `/resume`, `/delete`, `/speed`, `/help`, and RSS management commands.
 
 **Step 1.** Configure it:
 ```bash

@@ -14,6 +14,7 @@ export const useMaindataStore = defineStore('maindata', () => {
   const rid = ref<number>()
   const serverState = shallowRef<Partial<ServerState>>()
   const reconnectAttempts = ref(0)
+  const nextRetryAt = ref(0)
 
   const rawPayload = shallowRef<any>()
 
@@ -25,10 +26,15 @@ export const useMaindataStore = defineStore('maindata', () => {
     yield updateMaindata()
   }).drop()
 
-  const { resume: forceMaindataSync, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), refreshInterval, {
+  const { resume: resumeSyncInterval, pause: stopMaindataSync } = useIntervalFn(() => void maindataTask.perform(), refreshInterval, {
     immediate: false,
     immediateCallback: true,
   })
+
+  function forceMaindataSync() {
+    nextRetryAt.value = 0
+    resumeSyncInterval()
+  }
 
   function syncFromMaindata(fullUpdate: boolean, obj?: Partial<ServerState>) {
     if (fullUpdate) {
@@ -39,6 +45,10 @@ export const useMaindataStore = defineStore('maindata', () => {
   }
 
   async function updateMaindata() {
+    if (nextRetryAt.value > Date.now()) {
+      return
+    }
+
     try {
       const response = await qbit.getMaindata(rid.value)
       rid.value = response.rid
@@ -46,6 +56,7 @@ export const useMaindataStore = defineStore('maindata', () => {
       if (reconnectAttempts.value > 0) {
         toast.success('Connection restored! Full sync complete.', { toastId: 'reconnect-success' })
         reconnectAttempts.value = 0
+        nextRetryAt.value = 0
       }
 
       rawPayload.value = response
@@ -59,12 +70,15 @@ export const useMaindataStore = defineStore('maindata', () => {
     } catch (error: unknown) {
       if (isAxiosError(error) && error.response?.status === 403) {
         console.error('No longer authenticated, logging out...')
+        reconnectAttempts.value = 0
+        nextRetryAt.value = 0
         await appStore.setAuthStatus(false)
         await vueTorrentStore.redirectToLogin()
       } else {
         console.error('Maindata sync failed:', error)
         reconnectAttempts.value++
         const backoffSeconds = Math.min(5 * reconnectAttempts.value, 30)
+        nextRetryAt.value = Date.now() + backoffSeconds * 1000
         toast.warning(`Connection lost. Retrying in ${backoffSeconds}s (Attempt ${reconnectAttempts.value})...`, { toastId: 'reconnect-warning', autoClose: backoffSeconds * 1000 })
         rid.value = undefined
       }

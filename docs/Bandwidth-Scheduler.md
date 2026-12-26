@@ -1,27 +1,17 @@
 # Bandwidth Scheduler Matrix
 
-The Bandwidth Scheduler Matrix is a flagship feature of AuraTorrent that visually represents and controls the application's global bandwidth limits across a 7-day, 24-hour cycle.
+The Bandwidth Scheduler Matrix visually represents and controls qBittorrent's global bandwidth limits across a 7-day, 24-hour cycle.
 
 ## Core Logic
 
-qBittorrent natively supports an "Alternative Speed Limit" schedule, but its configuration is limited to simple start/end times. AuraTorrent bypasses this limitation by implementing a client-side crontab-like scheduler.
-
-1. **The Grid (7x24)**: The UI presents a 168-cell matrix representing every hour of the week.
-2. **Cell States**: Each cell can hold one of three states:
-   - `Normal` (Default limits)
-   - `Throttled` (Alternative limits)
-   - `Unmetered` (Infinite limits)
-3. **Tick Evaluation**: A background Vue watcher evaluates the current system time every 60 seconds against the matrix configuration.
-
-## API Execution
-
-When a boundary condition is crossed (e.g., crossing from a `Throttled` hour into a `Normal` hour), the frontend dispatches a REST API call to qBittorrent:
-
-```javascript
-// Activating Alternative Limits
-POST /api/v2/transfer/toggleSpeedLimitsMode
-```
+1. **The Grid (7x24)**: The UI presents a 168-cell matrix (Mon–Sun × 00:00–23:00) with the current day/hour highlighted.
+2. **Cell States**:
+   - `0` — **Normal**: Default limits (disables Alternative Speed Limits and resumes torrents paused by the scheduler).
+   - `1` — **Slow**: Enables qBittorrent Alternative Speed Limits.
+   - `2` — **Stop**: Pauses all torrents (`POST /api/v2/torrents/stop`).
+3. **Activation & Persistence**: Stored in `localStorage` under `aura_bandwidth_schedule` and `aura_bandwidth_schedule_enabled`. The scheduler is off by default until toggled **Active** in the dialog.
+4. **Tick Evaluation**: While authenticated and active, `App.vue` evaluates the current hour every 60 seconds (and immediately on save) via `src/helpers/bandwidthScheduler.ts`.
 
 ## Resilience and Fallback
 
-If the browser tab is closed, the client-side scheduler cannot execute. Therefore, power users are encouraged to keep the PWA running in the background or rely on the native qBittorrent scheduler as a fallback.
+Because evaluation runs in the browser, it only executes while an AuraTorrent tab or PWA window is open. For unattended 24/7 throttling, combine it with qBittorrent's native Alternative Speed Limit schedule.

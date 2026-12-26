@@ -3,14 +3,36 @@ import { computed, ref } from 'vue'
 import qbit from '@/services/qbit'
 import { BuildInfo } from '@/types/qbit/models'
 
+function compareSemver(current: string, required: string): number {
+  function parse(v: string) {
+    return v
+      .replace(/^v/i, '')
+      .split('-')[0]
+      .split('.')
+      .map(part => {
+        const match = /^\d+/.exec(part)
+        return match ? Number(match[0]) : 0
+      })
+  }
+
+  const a = parse(current)
+  const b = parse(required)
+  const len = Math.max(a.length, b.length)
+  for (let i = 0; i < len; i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0)
+    if (diff !== 0) return diff
+  }
+  return 0
+}
+
 export const useAppStore = defineStore('app', () => {
   const isAuthenticated = ref(false)
   const version = ref('0.0.0')
   const buildInfo = ref<BuildInfo>()
 
   const usesQbit5 = computed(() => isFeatureAvailable('5'))
-  const usesLibtorrent1 = computed(() => (buildInfo.value?.libtorrent ?? '') >= '1' && !usesLibtorrent2.value)
-  const usesLibtorrent2 = computed(() => (buildInfo.value?.libtorrent ?? '') >= '2')
+  const usesLibtorrent1 = computed(() => compareSemver(buildInfo.value?.libtorrent ?? '0', '1') >= 0 && !usesLibtorrent2.value)
+  const usesLibtorrent2 = computed(() => compareSemver(buildInfo.value?.libtorrent ?? '0', '2') >= 0)
 
   async function fetchAuthStatus() {
     const ver: string | false = await qbit.getVersion().catch(() => false)
@@ -33,7 +55,7 @@ export const useAppStore = defineStore('app', () => {
 
   function isFeatureAvailable(required_version?: string) {
     if (!required_version) return true
-    return version.value >= required_version
+    return compareSemver(version.value, required_version) >= 0
   }
 
   async function login(username: string, password: string) {

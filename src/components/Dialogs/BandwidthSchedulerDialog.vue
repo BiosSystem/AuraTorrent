@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { toast } from 'vue3-toastify'
+import { createEmptyScheduleMatrix, loadBandwidthSchedule, saveBandwidthSchedule, type ScheduleMode } from '@/helpers/bandwidthScheduler'
 import { useDialogStore } from '@/stores'
 
 const props = defineProps<{
@@ -11,32 +12,36 @@ const dialogStore = useDialogStore()
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 
-// 0: normal, 1: slow, 2: stop
-const schedule = ref<number[][]>(Array.from({ length: 7 }, () => Array(24).fill(0)))
+const schedule = ref<ScheduleMode[][]>(createEmptyScheduleMatrix())
+const enabled = ref(false)
+
+const now = new Date()
+const currentDayIdx = (now.getDay() + 6) % 7
+const currentHourIdx = now.getHours()
 
 const isDragging = ref(false)
-const dragValue = ref(0)
+const dragValue = ref<ScheduleMode>(0)
 
 onMounted(() => {
-  const saved = localStorage.getItem('aura_bandwidth_schedule')
-  if (saved) {
-    try {
-      schedule.value = JSON.parse(saved)
-    } catch (e) {
-      console.error('Failed to parse schedule', e)
-    }
-  }
+  const loaded = loadBandwidthSchedule()
+  schedule.value = loaded.matrix
+  enabled.value = loaded.enabled
 })
 
 function saveSchedule() {
-  localStorage.setItem('aura_bandwidth_schedule', JSON.stringify(schedule.value))
-  toast.success('Bandwidth schedule saved!')
+  saveBandwidthSchedule(schedule.value, enabled.value)
+  window.dispatchEvent(new CustomEvent('auratorrent:schedule-updated'))
+  toast.success(enabled.value ? 'Bandwidth schedule saved and enabled!' : 'Bandwidth schedule saved (paused).')
   dialogStore.deleteDialog(props.guid)
+}
+
+function clearSchedule() {
+  schedule.value = createEmptyScheduleMatrix()
 }
 
 function handleMousedown(dayIdx: number, hourIdx: number) {
   isDragging.value = true
-  dragValue.value = (schedule.value[dayIdx][hourIdx] + 1) % 3
+  dragValue.value = ((schedule.value[dayIdx][hourIdx] + 1) % 3) as ScheduleMode
   schedule.value[dayIdx][hourIdx] = dragValue.value
 }
 
@@ -52,34 +57,35 @@ function handleMouseup() {
 </script>
 
 <template>
-  <v-dialog :model-value="true" max-width="800" @update:model-value="dialogStore.deleteDialog(props.guid)">
+  <v-dialog :model-value="true" max-width="820" @update:model-value="dialogStore.deleteDialog(props.guid)">
     <v-card class="schedule-dialog" @mouseup="handleMouseup" @mouseleave="handleMouseup">
       <v-card-title class="d-flex align-center">
         <v-icon icon="mdi-calendar-clock" class="mr-2" color="accent" />
         Bandwidth Scheduling Matrix
         <v-spacer />
+        <v-switch v-model="enabled" color="accent" density="compact" hide-details label="Active" class="mr-2" />
         <v-btn icon="mdi-close" variant="text" @click="dialogStore.deleteDialog(props.guid)" />
       </v-card-title>
 
       <v-card-text>
-        <div class="schedule-legend d-flex mb-4">
-          <div class="legend-item mr-4">
-            <div class="legend-box val-0"></div>
-            Normal (Unlimited)
-          </div>
-          <div class="legend-item mr-4">
-            <div class="legend-box val-1"></div>
-            Slow (Alt Speed)
+        <div class="schedule-legend d-flex flex-wrap mb-4 ga-4">
+          <div class="legend-item">
+            <div class="legend-box val-0" />
+            Normal (Default Limits)
           </div>
           <div class="legend-item">
-            <div class="legend-box val-2"></div>
-            Stop (0 KB/s)
+            <div class="legend-box val-1" />
+            Slow (Alt Speed Mode)
+          </div>
+          <div class="legend-item">
+            <div class="legend-box val-2" />
+            Stop (Pause All Torrents)
           </div>
         </div>
 
         <div class="schedule-grid" @dragstart.prevent>
           <div class="grid-header-row">
-            <div class="grid-cell empty"></div>
+            <div class="grid-cell empty" />
             <div v-for="h in HOURS" :key="`h-${h}`" class="grid-cell hour-label">{{ h }}</div>
           </div>
 
@@ -89,18 +95,20 @@ function handleMouseup() {
               v-for="h in HOURS"
               :key="`c-${dIdx}-${h}`"
               class="grid-cell schedule-cell"
-              :class="`val-${schedule[dIdx][h]}`"
+              :class="[`val-${schedule[dIdx][h]}`, { 'is-now': dIdx === currentDayIdx && h === currentHourIdx }]"
               @mousedown="handleMousedown(dIdx, h)"
-              @mouseenter="handleMouseenter(dIdx, h)"></div>
+              @mouseenter="handleMouseenter(dIdx, h)" />
           </div>
         </div>
 
         <div class="mt-4 text-caption text-grey">
-          Click and drag to paint the schedule. The system will automatically apply Alternative Speed Limits or pause traffic based on this matrix.
+          Click and drag to paint the schedule. When active, AuraTorrent evaluates the current hour every minute and toggles Alternative Speed Limits or pauses traffic
+          automatically while open.
         </div>
       </v-card-text>
 
       <v-card-actions>
+        <v-btn variant="text" prepend-icon="mdi-eraser" @click="clearSchedule">Clear All</v-btn>
         <v-spacer />
         <v-btn variant="text" @click="dialogStore.deleteDialog(props.guid)">Cancel</v-btn>
         <v-btn color="accent" variant="tonal" @click="saveSchedule">Save Schedule</v-btn>
@@ -129,6 +137,7 @@ function handleMouseup() {
   flex-direction: column;
   gap: 2px;
   user-select: none;
+  overflow-x: auto;
 }
 .grid-header-row,
 .grid-row {
@@ -142,6 +151,7 @@ function handleMouseup() {
   align-items: center;
   justify-content: center;
   font-size: 0.7rem;
+  flex-shrink: 0;
 }
 .empty {
   width: 40px;
@@ -165,19 +175,23 @@ function handleMouseup() {
   transform: scale(1.1);
   z-index: 1;
 }
+.schedule-cell.is-now {
+  outline: 2px solid #ffffff;
+  outline-offset: -1px;
+}
 
 .val-0 {
   background: rgba(0, 255, 102, 0.6);
-} /* Normal */
+}
 .val-1 {
   background: rgba(255, 193, 7, 0.6);
-} /* Slow */
+}
 .val-2 {
   background: rgba(244, 67, 54, 0.6);
-} /* Stop */
+}
 
 .schedule-dialog {
   border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(var(--aura-blur, 16px));
 }
 </style>

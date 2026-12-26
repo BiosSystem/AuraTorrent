@@ -113,7 +113,7 @@ function getTorrentRowColorClass(torrent: TorrentType) {
             @click.prevent.stop="$emit('onCheckboxClick', $event, torrent)" />
         </td>
 
-        <td>
+        <td class="sticky-name-col">
           {{ torrent.name }}
         </td>
         <TableTorrent :torrent="torrent" />
@@ -129,6 +129,17 @@ function getTorrentRowColorClass(torrent: TorrentType) {
 
     tbody tr:nth-child(even) {
       background-color: rgb(var(--v-theme-surface));
+    }
+
+    td.sticky-name-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: inherit;
+      max-width: 360px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     tbody tr.selected {
