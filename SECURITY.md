@@ -145,6 +145,15 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
   * Added a `DOMPurify` `afterSanitizeAttributes` hook forcing `rel="noopener noreferrer"` on `target="_blank"` links in untrusted RSS HTML descriptions.
   * Added `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin` headers in `nginx.conf` and removed the external Google Fonts `@import` from `src/styles/styles.scss`.
 
+### 10. Runtime Base Image Upgrades, Logout/Endpoint URI Hardening & Session-Only Daemon Keys (v2.9.1)
+* **Target Files**: `Dockerfile`, `.github/workflows/test.yml`, `.github/workflows/build-release.yml`, `src/components/Navbar/SideWidgets/BottomActions.vue`, `src/helpers/daemons.ts`, `src/services/qbit/MultiClientAdapter.ts`, `bot/main.py`
+* **Remediation**:
+  * Upgraded Docker and CI from EOL Node.js 20 to Node.js 22 LTS and from `nginx:1.27-alpine` to patched `nginx:alpine`.
+  * Validated `logoutUrl` and remote daemon endpoint URLs to allow only relative `/` or `http:`/`https:` schemes (blocking `javascript:`, `data:`, and `file:`).
+  * Moved remote daemon API keys out of `localStorage` into `sessionStorage` (`auratorrent_daemon_keys`).
+  * Restricted AuraBot `/add` to `magnet:`/`http:`/`https:` and `/add_feed` to `http:`/`https:`.
+  * Removed unused `pixi.js`, `apexcharts`, and `vue3-apexcharts` dependencies from the dependency tree.
+
 ---
 
 ## Secure Deployment Guidelines
