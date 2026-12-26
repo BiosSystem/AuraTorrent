@@ -6,8 +6,19 @@ import { toast } from 'vue3-toastify'
 import ActiveFilters from './TopWidgets/ActiveFilters.vue'
 import TopContainer from './TopWidgets/TopContainer.vue'
 import TorrentSearchbar from '@/components/TorrentSearchbar.vue'
-import { type DaemonConfig, getActiveDaemonId, loadDaemons, saveDaemons, setActiveDaemonId } from '@/helpers/daemons'
+import {
+  CLIENT_TYPES,
+  type DaemonConfig,
+  getActiveDaemonId,
+  getClientMeta,
+  loadDaemons,
+  normalizeDaemonUrl,
+  saveDaemons,
+  setActiveDaemonId,
+  type TorrentClientType,
+} from '@/helpers/daemons'
 import qbit from '@/services/qbit'
+import { testDaemonEndpoint } from '@/services/qbit/MultiClientAdapter'
 import { useAppStore, useDashboardStore, useNavbarStore } from '@/stores'
 
 const router = useRouter()
@@ -21,11 +32,18 @@ const activeServerId = ref<string>(getActiveDaemonId())
 const switcherOpen = ref(false)
 const manageDialogOpen = ref(false)
 
-const newLabel = ref('')
-const newUrl = ref('')
-const newApiKey = ref('')
+const editingId = ref<string | null>(null)
+const formLabel = ref('')
+const formUrl = ref('')
+const formClientType = ref<TorrentClientType>('qbittorrent')
+const formApiKey = ref('')
+const testing = ref(false)
+const testResult = ref<{ ok: boolean; message: string } | null>(null)
 
-const activeLabel = computed(() => servers.value.find(s => s.id === activeServerId.value)?.label ?? 'Local Instance')
+const activeServer = computed(() => servers.value.find(s => s.id === activeServerId.value) ?? servers.value[0])
+const activeLabel = computed(() => activeServer.value?.label ?? 'Local Instance')
+const activeClientMeta = computed(() => getClientMeta(activeServer.value?.clientType))
+const selectedClientMeta = computed(() => getClientMeta(formClientType.value))
 
 function toggleDrawer() {
   isDrawerOpen.value = !isDrawerOpen.value
@@ -54,36 +72,79 @@ async function selectServer(server: DaemonConfig) {
   window.location.reload()
 }
 
+function resetForm() {
+  editingId.value = null
+  formLabel.value = ''
+  formUrl.value = ''
+  formClientType.value = 'qbittorrent'
+  formApiKey.value = ''
+  testResult.value = null
+}
+
 function openManageDialog() {
   switcherOpen.value = false
+  resetForm()
   manageDialogOpen.value = true
 }
 
-function addServer() {
-  const label = newLabel.value.trim()
-  const url = newUrl.value.trim()
-  if (!label || !url) {
-    toast.error('Please enter both a server label and API URL.')
+function startEditServer(server: DaemonConfig) {
+  editingId.value = server.id
+  formLabel.value = server.label
+  formUrl.value = server.url
+  formClientType.value = server.clientType
+  formApiKey.value = server.apiKey ?? ''
+  testResult.value = null
+}
+
+async function runConnectionTest() {
+  const url = normalizeDaemonUrl(formUrl.value, formClientType.value)
+  if (!url && formClientType.value !== 'qbittorrent') {
+    testResult.value = { ok: false, message: 'Enter your Seedbox / VPS endpoint URL first.' }
     return
   }
-  const daemon: DaemonConfig = {
-    id: `daemon-${Date.now()}`,
+  testing.value = true
+  testResult.value = null
+  try {
+    const res = await testDaemonEndpoint(url, formClientType.value, formApiKey.value)
+    testResult.value = { ok: res.ok, message: res.message }
+  } finally {
+    testing.value = false
+  }
+}
+
+function saveServer() {
+  const label = formLabel.value.trim()
+  const url = normalizeDaemonUrl(formUrl.value, formClientType.value)
+  if (!label || (!url && editingId.value !== 'local')) {
+    toast.error('Please enter both a server label and endpoint URL.')
+    return
+  }
+
+  const entry: DaemonConfig = {
+    id: editingId.value ?? `daemon-${Date.now()}`,
     label,
     url,
-    apiKey: newApiKey.value.trim() || undefined,
+    clientType: formClientType.value,
+    apiKey: formApiKey.value.trim() || undefined,
   }
-  servers.value = [...servers.value, daemon]
+
+  if (editingId.value) {
+    servers.value = servers.value.map(s => (s.id === editingId.value ? entry : s))
+    toast.success(`Updated "${label}"`)
+  } else {
+    servers.value = [...servers.value, entry]
+    toast.success(`Added "${label}"`)
+  }
+
   saveDaemons(servers.value)
-  newLabel.value = ''
-  newUrl.value = ''
-  newApiKey.value = ''
-  toast.success(`Added server "${label}"`)
+  resetForm()
 }
 
 function removeServer(id: string) {
   if (id === 'local') return
   servers.value = servers.value.filter(s => s.id !== id)
   saveDaemons(servers.value)
+  if (editingId.value === id) resetForm()
   if (activeServerId.value === id) {
     const local = servers.value[0]
     if (local) void selectServer(local)
@@ -127,29 +188,39 @@ onUnmounted(() => {
       </button>
     </div>
 
-    <!-- Multi-Daemon Server Switcher -->
-    <div v-if="$vuetify.display.mdAndUp" class="daemon-switcher ml-4" @click="switcherOpen = !switcherOpen">
-      <span class="daemon-switcher__dot" />
-      {{ activeLabel }}
-      <v-icon size="14" class="ml-1">mdi-chevron-down</v-icon>
+    <!-- Multi-Daemon Seedbox / VPS Server Switcher (teleported v-menu so it is never clipped by v-app-bar) -->
+    <v-menu v-if="$vuetify.display.mdAndUp" v-model="switcherOpen" location="bottom start" :offset="8">
+      <template #activator="{ props: menuProps }">
+        <button type="button" class="daemon-switcher ml-3" v-bind="menuProps">
+          <span class="daemon-switcher__dot" :style="{ background: activeClientMeta.color, boxShadow: `0 0 8px ${activeClientMeta.color}` }" />
+          <span class="daemon-switcher__label">{{ activeLabel }}</span>
+          <span class="daemon-switcher__badge">{{ activeClientMeta.shortLabel }}</span>
+          <v-icon size="15">mdi-chevron-down</v-icon>
+        </button>
+      </template>
 
-      <div v-if="switcherOpen" class="daemon-menu">
-        <div
-          v-for="server in servers"
-          :key="server.id"
-          class="daemon-menu__item"
-          :class="{ 'daemon-menu__item--active': server.id === activeServerId }"
-          @click.stop="selectServer(server)">
-          <span class="daemon-menu__dot" :class="server.id === activeServerId ? 'daemon-menu__dot--active' : ''" />
-          {{ server.label }}
+      <v-card class="daemon-menu-card" min-width="270" max-width="340" elevation="12">
+        <div class="px-3 pt-3 pb-1 text-overline text-muted">Seedbox &amp; VPS Servers</div>
+        <v-list density="compact" class="py-1">
+          <v-list-item v-for="server in servers" :key="server.id" :active="server.id === activeServerId" color="info" rounded="lg" @click="selectServer(server)">
+            <template #prepend>
+              <v-icon :icon="getClientMeta(server.clientType).icon" :color="getClientMeta(server.clientType).color" size="18" />
+            </template>
+            <v-list-item-title class="font-weight-medium">{{ server.label }}</v-list-item-title>
+            <v-list-item-subtitle class="text-caption">{{ server.url || 'Same-origin (api/v2)' }}</v-list-item-subtitle>
+            <template #append>
+              <v-chip size="x-small" variant="tonal" :color="server.id === activeServerId ? 'accent' : undefined">
+                {{ getClientMeta(server.clientType).shortLabel }}
+              </v-chip>
+            </template>
+          </v-list-item>
+        </v-list>
+        <v-divider />
+        <div class="pa-2">
+          <v-btn block size="small" variant="tonal" color="accent" prepend-icon="mdi-server-plus" @click="openManageDialog"> Manage Seedbox / VPS Servers </v-btn>
         </div>
-        <v-divider class="my-1" />
-        <div class="daemon-menu__item" @click.stop="openManageDialog">
-          <v-icon size="15">mdi-server-plus</v-icon>
-          Manage Servers…
-        </div>
-      </div>
-    </div>
+      </v-card>
+    </v-menu>
 
     <ActiveFilters />
 
@@ -158,36 +229,74 @@ onUnmounted(() => {
 
     <TopContainer />
 
-    <v-dialog v-model="manageDialogOpen" max-width="560">
+    <v-dialog v-model="manageDialogOpen" max-width="640">
       <v-card>
         <v-card-title class="d-flex align-center">
           <v-icon icon="mdi-server-network" class="mr-2" color="accent" />
-          Manage qBittorrent Daemons
+          Seedbox &amp; VPS Server Manager
           <v-spacer />
           <v-btn icon="mdi-close" variant="text" @click="manageDialogOpen = false" />
         </v-card-title>
+
         <v-card-text>
           <v-list density="compact" class="mb-4">
-            <v-list-item v-for="server in servers" :key="server.id" :title="server.label" :subtitle="server.url || 'Same-origin (api/v2)'">
+            <v-list-item v-for="server in servers" :key="server.id" :title="server.label" :subtitle="server.url || 'Same-origin (api/v2)'" rounded="lg">
+              <template #prepend>
+                <v-icon :icon="getClientMeta(server.clientType).icon" :color="getClientMeta(server.clientType).color" />
+              </template>
               <template #append>
-                <v-btn v-if="server.id !== 'local'" icon="mdi-delete" size="small" variant="text" color="error" @click="removeServer(server.id)" />
+                <v-chip size="x-small" variant="tonal" class="mr-2">{{ getClientMeta(server.clientType).shortLabel }}</v-chip>
+                <v-btn v-if="server.id !== activeServerId" size="x-small" variant="tonal" color="info" class="mr-1" @click="selectServer(server)">Connect</v-btn>
+                <v-btn icon="mdi-pencil" size="x-small" variant="text" @click="startEditServer(server)" />
+                <v-btn v-if="server.id !== 'local'" icon="mdi-delete" size="x-small" variant="text" color="error" @click="removeServer(server.id)" />
               </template>
             </v-list-item>
           </v-list>
 
           <v-divider class="mb-4" />
-          <div class="text-subtitle-2 mb-2">Add Remote Instance</div>
-          <v-text-field v-model="newLabel" label="Label (e.g. Seedbox)" density="compact" variant="outlined" class="mb-2" />
-          <v-text-field v-model="newUrl" label="API Base URL (e.g. https://qbit.example.com/api/v2)" density="compact" variant="outlined" class="mb-2" />
-          <v-text-field v-model="newApiKey" label="API Key (optional, qBittorrent 5.2+)" density="compact" variant="outlined" type="password" />
-          <v-alert type="info" variant="tonal" density="compact" class="mt-2">
-            Cross-origin servers require CORS headers or a same-origin reverse proxy (and widening CSP <code>connect-src</code> if using the Docker image).
+          <div class="d-flex align-center justify-space-between mb-3">
+            <div class="text-subtitle-2">{{ editingId ? 'Edit Server Connection' : 'Add Seedbox / VPS Server' }}</div>
+            <v-btn v-if="editingId" size="x-small" variant="text" @click="resetForm">Cancel Edit</v-btn>
+          </div>
+
+          <v-select v-model="formClientType" :items="CLIENT_TYPES" item-title="label" item-value="value" label="Torrent Client" density="compact" variant="outlined" class="mb-2" />
+
+          <v-text-field v-model="formLabel" label="Server Name (e.g. Ultra.cc Seedbox, Hetzner VPS)" density="compact" variant="outlined" class="mb-2" />
+
+          <v-text-field
+            v-model="formUrl"
+            :label="`Endpoint URL (auto-appends ${selectedClientMeta.defaultPath} if omitted)`"
+            :placeholder="selectedClientMeta.placeholder"
+            density="compact"
+            variant="outlined"
+            class="mb-2" />
+
+          <v-text-field
+            v-if="formClientType === 'qbittorrent'"
+            v-model="formApiKey"
+            label="API Key (optional, qBittorrent 5.2+)"
+            density="compact"
+            variant="outlined"
+            type="password"
+            class="mb-2" />
+
+          <v-alert v-if="testResult" :type="testResult.ok ? 'success' : 'error'" variant="tonal" density="compact" class="mb-3">
+            {{ testResult.message }}
+          </v-alert>
+
+          <v-alert type="info" variant="tonal" density="compact">
+            Supports <strong>qBittorrent</strong>, <strong>Transmission</strong>, <strong>Deluge</strong>, and <strong>rTorrent / Flood</strong> on Seedboxes, VPS, and Cloud hosts.
+            Cross-origin servers require CORS headers or a reverse proxy on your host.
           </v-alert>
         </v-card-text>
-        <v-card-actions>
+
+        <v-card-actions class="flex-wrap ga-2">
+          <v-btn variant="outlined" color="info" prepend-icon="mdi-lan-connect" :loading="testing" @click="runConnectionTest">Test Connection</v-btn>
           <v-spacer />
           <v-btn variant="text" @click="manageDialogOpen = false">Close</v-btn>
-          <v-btn color="accent" variant="tonal" prepend-icon="mdi-plus" @click="addServer">Add Server</v-btn>
+          <v-btn color="accent" variant="tonal" :prepend-icon="editingId ? 'mdi-content-save' : 'mdi-plus'" @click="saveServer">
+            {{ editingId ? 'Save Changes' : 'Add Server' }}
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -240,68 +349,46 @@ onUnmounted(() => {
   }
 }
 
-.daemon-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  min-width: 200px;
-  background: rgba(8, 12, 26, 0.97);
-  border: 1px solid rgba(0, 212, 255, 0.22);
-  border-radius: 14px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(0, 212, 255, 0.06);
-  backdrop-filter: blur(20px);
-  overflow: hidden;
-  z-index: 9999;
-  animation: menuFadeIn 0.15s ease;
-}
-
-.daemon-menu__item {
-  display: flex;
+.daemon-switcher {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.7);
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 11px;
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  color: #e2f6ff;
+  font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    color 0.15s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
-    background: rgba(0, 212, 255, 0.08);
-    color: #fff;
+    background: rgba(0, 212, 255, 0.15);
+    border-color: rgba(0, 212, 255, 0.42);
   }
 
-  &--active {
-    color: #00d4ff;
-    font-weight: 600;
+  &__label {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__badge {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.09);
+    color: rgba(255, 255, 255, 0.82);
   }
 }
 
-.daemon-menu__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
-  flex-shrink: 0;
-
-  &--active {
-    background: #00d4ff;
-    box-shadow: 0 0 8px #00d4ff;
-  }
-}
-
-@keyframes menuFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.daemon-menu-card {
+  border: 1px solid rgba(0, 212, 255, 0.22) !important;
+  background: rgba(11, 15, 26, 0.96) !important;
 }
 </style>
