@@ -1,3 +1,13 @@
+## [2.9.0] - 2026-12-26
+
+### Fixed
+- **Top Bar Server Switcher UI:** Replaced the clipped `position: absolute` dropdown inside `v-app-bar` with a teleported Vuetify `v-menu` overlay so the Seedbox / VPS server switcher renders cleanly above the header without clipping.
+
+### Added
+- **Multi-Client Seedbox & VPS Support (`MultiClientAdapter.ts`):** Added protocol adapters for **Transmission (RPC with automatic `X-Transmission-Session-Id` 409 handshake)**, **Deluge (Web JSON-RPC)**, and **rTorrent / Flood (REST API)** alongside native **qBittorrent (WebAPI v2)** — all normalized into AuraTorrent's Easy Mode and Advanced Mode UIs.
+- **Seedbox & VPS Server Manager (`Navbar.vue`):** Added Client Type selector, auto-normalized endpoint paths (`/api/v2`, `/transmission/rpc`, `/json`, `/api`), Edit/Delete/Connect actions, client type badges, and a live **Test Connection** button with latency and CORS diagnostics.
+- **Docker Remote Connectivity:** Widened `connect-src` in `nginx.conf` to `'self' https: http:` so remote Seedbox and Cloud VPS connections work out of the box from the published container image.
+
 ## [2.8.0] - 2026-12-26
 
 ### Added

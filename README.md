@@ -116,7 +116,7 @@ graph TB
 - **Bandwidth Scheduling Matrix** - Paint a 7×24 visual heatmap grid (`Normal`, `Slow`, `Stop`) and toggle **Active** to automatically enforce Alternative Speed Limits or pause all torrents on schedule every minute.
 - **Global Command Palette** - Press `Cmd/Ctrl + K` (or click the `Ctrl+K` chip) to jump to settings tabs, run quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Scheduler, ThemeLab), or search live torrents directly.
 - **AuraTheme Engine Lab** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time with startup persistence, JSON export/import, and reset to defaults.
-- **Multi-Daemon Switcher & API Key Auth** - Manage multiple qBittorrent instances with session-scoped qBittorrent 5.2+ Bearer API key login (optional device persistence) and local-instance recovery on the Login page.
+- **Multi-Client Seedbox & VPS Switcher** - Connect to **qBittorrent**, **Transmission (RPC)**, **Deluge (Web JSON-RPC)**, or **rTorrent / Flood (REST API)** on local NAS, Seedboxes, or Cloud VPS hosts with live connection testing, client badges, and qBittorrent 5.2+ Bearer API key login.
 - **qBittorrent 5.2 / 5.3 Ready** - Numeric semver feature gating, category share limits (`ratioLimit`, `seedingTimeLimit`, `inactiveSeedingTimeLimit`, `shareLimitsMode`), external IPv6 display, unsaved settings navigation warning, and qBit 5.3 `export_dir` tolerance.
 - **Global Speed Ticker & B-I-O-S HUD** - Press `Ctrl+Shift+T` for the floating I/O sparkline HUD, or type `B-I-O-S` (outside inputs) for the BiosSystem Kernel Diagnostic HUD.
 
