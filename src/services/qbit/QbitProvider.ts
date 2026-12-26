@@ -831,10 +831,10 @@ export default class QBitProvider implements IProvider {
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
     }
-    if (cat.ratioLimit !== undefined) params.ratioLimit = cat.ratioLimit
-    if (cat.seedingTimeLimit !== undefined) params.seedingTimeLimit = cat.seedingTimeLimit
-    if (cat.inactiveSeedingTimeLimit !== undefined) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
-    if (cat.shareLimitsMode !== undefined) params.shareLimitsMode = cat.shareLimitsMode
+    if (typeof cat.ratioLimit === 'number' && Number.isFinite(cat.ratioLimit)) params.ratioLimit = cat.ratioLimit
+    if (typeof cat.seedingTimeLimit === 'number' && Number.isFinite(cat.seedingTimeLimit)) params.seedingTimeLimit = cat.seedingTimeLimit
+    if (typeof cat.inactiveSeedingTimeLimit === 'number' && Number.isFinite(cat.inactiveSeedingTimeLimit)) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
+    if (cat.shareLimitsMode) params.shareLimitsMode = cat.shareLimitsMode
     return this.post('/torrents/createCategory', params).then(res => res.data)
   }
 
@@ -852,10 +852,10 @@ export default class QBitProvider implements IProvider {
       downloadPath: cat.downloadPath,
       downloadPathEnabled: cat.downloadPathEnabled && cat.downloadPath !== '',
     }
-    if (cat.ratioLimit !== undefined) params.ratioLimit = cat.ratioLimit
-    if (cat.seedingTimeLimit !== undefined) params.seedingTimeLimit = cat.seedingTimeLimit
-    if (cat.inactiveSeedingTimeLimit !== undefined) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
-    if (cat.shareLimitsMode !== undefined) params.shareLimitsMode = cat.shareLimitsMode
+    if (typeof cat.ratioLimit === 'number' && Number.isFinite(cat.ratioLimit)) params.ratioLimit = cat.ratioLimit
+    if (typeof cat.seedingTimeLimit === 'number' && Number.isFinite(cat.seedingTimeLimit)) params.seedingTimeLimit = cat.seedingTimeLimit
+    if (typeof cat.inactiveSeedingTimeLimit === 'number' && Number.isFinite(cat.inactiveSeedingTimeLimit)) params.inactiveSeedingTimeLimit = cat.inactiveSeedingTimeLimit
+    if (cat.shareLimitsMode) params.shareLimitsMode = cat.shareLimitsMode
 
     return this.post('/torrents/editCategory', params).then(res => res.data)
   }

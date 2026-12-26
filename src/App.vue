@@ -67,7 +67,7 @@ function handleBiosKeydown(e: KeyboardEvent) {
 }
 
 async function evaluateBandwidthSchedule() {
-  if (!appStore.isAuthenticated) return
+  if (!appStore.isAuthenticated || !serverState.value) return
   const { enabled, matrix } = loadBandwidthSchedule()
   if (!enabled) {
     lastAppliedScheduleMode = null

@@ -6,7 +6,7 @@
   - Replaced `pixi.js` WebGL/WebGPU renderer in `PieceCanvas.vue` with a zero-dependency native HTML5 2D `<canvas>` (~450 KB saved, eliminates WebGL context-loss glitches).
   - Replaced `apexcharts` / `vue3-apexcharts` in `SpeedGraph.vue` with a lightweight reactive SVG area chart (~500 KB saved, supports DL/UL limit lines and live hover tooltips).
   - Removed external Google Fonts `@import` from `styles.scss` (zero external network calls, 100% offline and CSP-compliant).
-- **Large-Library Rendering & Idle CPU:** Added Vue 3.5 `v-memo` and native CSS `content-visibility: auto` on `ListView` torrent rows, plus `useDocumentVisibility()` polling throttling in `maindataStore` (slows polling to 15s while tab is hidden and syncs immediately on return).
+- **Large-Library Rendering & Idle CPU:** Added native CSS `content-visibility: auto` on `ListView` torrent rows, plus `useDocumentVisibility()` polling throttling in `maindataStore` (slows polling to 15s while tab is hidden and syncs immediately on return).
 
 ### Visual Polish & Daily-Task UX
 - **Glassmorphism Hierarchy:** Kept frosted glass strictly on chrome (App Bar, Sidebar, Dialogs, Menus) while making data cards solid/high-contrast with `tabular-nums` alignment, OKLCH `color-mix()` accents, semantic per-state progress bars, calm non-bouncy hover states, and `prefers-reduced-motion` support.

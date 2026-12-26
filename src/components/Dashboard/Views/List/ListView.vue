@@ -29,16 +29,6 @@ const dashboardStore = useDashboardStore()
       v-for="torrent in paginatedTorrents"
       :id="`torrent-${torrent.hash}`"
       :key="torrent.hash"
-      v-memo="[
-        dashboardStore.isSelectionMultiple,
-        dashboardStore.isTorrentInSelection(torrent.hash),
-        dashboardStore.compactDensity,
-        torrent.state,
-        torrent.progress,
-        torrent.dlspeed,
-        torrent.upspeed,
-        torrent.eta,
-      ]"
       data-custom-context-menu
       :class="['pa-0', 'torrent-list-row', dashboardStore.compactDensity ? 'mb-1' : display.mobile ? 'mb-2' : 'mb-3']"
       style="user-select: none; -webkit-user-select: none"

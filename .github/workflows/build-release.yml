@@ -137,7 +137,10 @@ jobs:
           files: ./auratorrent.zip
 
       - name: Send release to Discord Webhook
-        if: ${{ secrets.WEBHOOK_URL != '' }}
+        # secrets.* is not allowed in step-level `if`; expose it via env instead.
+        if: ${{ env.WEBHOOK_URL != '' }}
+        env:
+          WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         uses: VueTorrent/release-to-discord@main
         with:
           webhook_url: ${{ secrets.WEBHOOK_URL }}
