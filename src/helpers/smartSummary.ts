@@ -137,7 +137,10 @@ export function buildSmartSummary(
     const etaPart = finishingSoonest ? ` · next finishes in ${formatDuration(finishingSoonest.eta, 'seconds', finishingSoonest.eta >= 3600 ? 'H[h] m[m]' : 'm[m] s[s]')}` : ''
     pulseHeadline = `Downloading ${downloading} torrent${downloading === 1 ? '' : 's'} at ${formatSpeed(dlSpeed, useBitSpeed)}${etaPart}.`
   } else if (ulSpeed > 0) {
-    pulseHeadline = `All downloads complete — seeding ${seeding} torrent${seeding === 1 ? '' : 's'} at ${formatSpeed(ulSpeed, useBitSpeed)}.`
+    pulseHeadline =
+      seeding > 0
+        ? `All downloads complete — seeding ${seeding} torrent${seeding === 1 ? '' : 's'} at ${formatSpeed(ulSpeed, useBitSpeed)}.`
+        : `All downloads complete — uploading at ${formatSpeed(ulSpeed, useBitSpeed)}.`
   } else {
     pulseHeadline = `All quiet — ${completed} of ${torrents.length} torrents complete.`
   }

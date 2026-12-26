@@ -350,25 +350,26 @@ function formatCompletedAgo(ts: number): string {
   flex-direction: column;
   padding: 18px;
   border-radius: 18px;
-  background: rgba(17, 22, 34, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-surface), 0.92);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
   box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.28),
+    0 4px 20px rgba(0, 0, 0, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: border-color 0.2s ease;
 
   &:hover {
-    border-color: color-mix(in oklch, var(--aura-accent, #00ff72) 28%, rgba(255, 255, 255, 0.14));
+    border-color: color-mix(in oklch, var(--aura-accent, #00ff72) 32%, rgba(var(--v-theme-on-surface), 0.16));
   }
 
   &--alert {
-    border-color: rgba(245, 158, 11, 0.35);
-    background: linear-gradient(180deg, rgba(245, 158, 11, 0.07) 0%, rgba(17, 22, 34, 0.92) 100%);
+    border-color: rgba(245, 158, 11, 0.38);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.09) 0%, rgba(var(--v-theme-surface), 0.95) 100%);
   }
 }
 
 .hero-card {
-  background: radial-gradient(circle at 8% 12%, color-mix(in oklch, var(--aura-accent, #00ff72) 14%, transparent), transparent 55%), rgba(17, 22, 34, 0.92);
+  background: radial-gradient(circle at 8% 12%, color-mix(in oklch, var(--aura-accent, #00ff72) 15%, transparent), transparent 55%), rgba(var(--v-theme-surface), 0.95);
 }
 
 .bento-header {
@@ -383,7 +384,7 @@ function formatCompletedAgo(ts: number): string {
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.55);
+  opacity: 0.65;
 }
 
 .pulse-dot {
@@ -409,7 +410,7 @@ function formatCompletedAgo(ts: number): string {
 
 .hero-subline {
   font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
+  opacity: 0.68;
   margin-bottom: 14px;
 }
 
@@ -426,14 +427,14 @@ function formatCompletedAgo(ts: number): string {
   align-items: flex-start;
   padding: 8px 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  background: rgba(var(--v-theme-on-surface), 0.04);
   cursor: pointer;
   color: inherit;
   transition: background-color 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.07);
+    background: rgba(var(--v-theme-on-surface), 0.08);
   }
   &__val {
     font-size: 1.15rem;
@@ -441,7 +442,7 @@ function formatCompletedAgo(ts: number): string {
   }
   &__lbl {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.55);
+    opacity: 0.65;
   }
   &--dl .kpi-pill__val {
     color: #38bdf8;
@@ -528,7 +529,7 @@ function formatCompletedAgo(ts: number): string {
     position: absolute;
     inset: 6px;
     border-radius: 50%;
-    background: rgb(17, 22, 34);
+    background: rgb(var(--v-theme-surface));
   }
 
   span {

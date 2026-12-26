@@ -40,7 +40,7 @@ function toggleFilters() {
       <span>Add</span>
     </button>
     <button type="button" class="thumb-btn" @click="toggleMode">
-      <v-icon size="20">{{ uiMode === 'easy' ? 'mdi-tune-variant' : 'mdi-sparkles' }}</v-icon>
+      <v-icon size="20">{{ uiMode === 'easy' ? 'mdi-tune-variant' : 'mdi-view-dashboard-outline' }}</v-icon>
       <span>{{ uiMode === 'easy' ? 'Advanced' : 'Easy' }}</span>
     </button>
     <button type="button" class="thumb-btn" @click="openPalette">
@@ -65,7 +65,6 @@ function toggleFilters() {
   right: 0;
   bottom: 0;
   z-index: 1005;
-  display: flex;
   justify-content: space-around;
   align-items: center;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -73,6 +72,10 @@ function toggleFilters() {
   backdrop-filter: blur(16px) saturate(160%);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   border-top: 1px solid rgba(255, 255, 255, 0.09);
+
+  @media (min-width: 600px) {
+    display: none !important;
+  }
 }
 
 .thumb-btn {

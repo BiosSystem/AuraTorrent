@@ -118,7 +118,7 @@ onUnmounted(() => {
     <!-- Easy / Advanced UI Mode Toggle -->
     <div class="mode-toggle ml-2" role="group" aria-label="Dashboard mode">
       <button type="button" class="mode-toggle__btn" :class="{ 'mode-toggle__btn--active': uiMode === 'easy' }" @click="dashboardStore.setUiMode('easy')">
-        <v-icon size="15">mdi-sparkles</v-icon>
+        <v-icon size="15">mdi-view-dashboard-outline</v-icon>
         <span class="d-none d-sm-inline">Easy</span>
       </button>
       <button type="button" class="mode-toggle__btn" :class="{ 'mode-toggle__btn--active': uiMode === 'advanced' }" @click="dashboardStore.setUiMode('advanced')">
