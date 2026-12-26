@@ -2,7 +2,7 @@ import axios, { type AxiosInstance, type AxiosResponse } from 'axios'
 import type IProvider from './IProvider'
 import QBitProvider from './QbitProvider'
 import { ConnectionStatus, TorrentState } from '@/constants/qbit'
-import { getActiveDaemon, type TorrentClientType } from '@/helpers/daemons'
+import { getActiveDaemon, isSafeEndpointUrl, type TorrentClientType } from '@/helpers/daemons'
 import type { QbitTorrent, ServerState } from '@/types/qbit/models'
 import type { AddTorrentPayload, LoginPayload } from '@/types/qbit/payloads'
 import type { MaindataResponse } from '@/types/qbit/responses'
@@ -153,6 +153,13 @@ function makeBaseQbitTorrent(partial: Partial<QbitTorrent> & { hash: string; nam
  * while translating Transmission RPC, Deluge Web JSON-RPC, and Flood/rTorrent REST
  * into AuraTorrent's standard IProvider contract.
  */
+function encodeBasicAuth(username: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${username}:${password}`)
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return `Basic ${btoa(bin)}`
+}
+
 export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
   const clientHttp: AxiosInstance = axios.create({ timeout: 15000, withCredentials: true })
   let transmissionSessionId = ''
@@ -209,7 +216,7 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
       if (type === 'qbittorrent') return qbitBase.login(params)
 
       if (type === 'transmission') {
-        transmissionBasicAuth = params.username || params.password ? `Basic ${btoa(`${params.username}:${params.password}`)}` : ''
+        transmissionBasicAuth = params.username || params.password ? encodeBasicAuth(params.username, params.password) : ''
         try {
           await transmissionRpc('session-get')
           return { status: 200, data: 'Ok.', statusText: 'OK', headers: {}, config: {} as never }
@@ -554,6 +561,9 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
 
 export async function testDaemonEndpoint(url: string, clientType: TorrentClientType, apiKey?: string): Promise<{ ok: boolean; latencyMs: number; message: string }> {
   const start = performance.now()
+  if (url.trim() && !isSafeEndpointUrl(url)) {
+    return { ok: false, latencyMs: 0, message: 'Invalid URL scheme: only http://, https://, or relative / paths are allowed.' }
+  }
   const target = url.trim() || 'api/v2'
   try {
     if (clientType === 'qbittorrent') {

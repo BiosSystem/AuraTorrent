@@ -69,11 +69,22 @@ const themeIcon = computed(() => {
   }
 })
 
+function isSafeLogoutUrl(url: string): boolean {
+  const trimmed = url.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 async function logout() {
   await appStore.logout()
 
-  if (vueTorrentStore.logoutUrl) {
-    window.location.href = vueTorrentStore.logoutUrl
+  if (vueTorrentStore.logoutUrl && isSafeLogoutUrl(vueTorrentStore.logoutUrl)) {
+    window.location.href = vueTorrentStore.logoutUrl.trim()
     return
   }
 

@@ -4,6 +4,7 @@ import { DEFAULT_LOCAL_DAEMON, getActiveDaemon, getActiveDaemonId, getClientMeta
 describe('daemons helper', () => {
   beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
   })
 
   it('defaults to the local qBittorrent instance when storage is empty', () => {
@@ -34,5 +35,13 @@ describe('daemons helper', () => {
     expect(normalizeDaemonUrl('https://box.example.com/deluge', 'deluge')).toBe('https://box.example.com/deluge/json')
     expect(normalizeDaemonUrl('https://vps.example.com:3000', 'flood')).toBe('https://vps.example.com:3000/api')
     expect(normalizeDaemonUrl('', 'qbittorrent')).toBe('')
+    expect(normalizeDaemonUrl('javascript:alert(1)', 'qbittorrent')).toBe('')
+    expect(normalizeDaemonUrl('file:///etc/passwd', 'transmission')).toBe('')
+  })
+
+  it('never writes daemon API keys to localStorage (keeps them session-only)', () => {
+    saveDaemons([{ id: 'sec-1', label: 'Private Box', url: 'https://box.example.com/api/v2', clientType: 'qbittorrent', apiKey: 'qbt_secret_key' }])
+    expect(localStorage.getItem('auratorrent_daemons')).not.toContain('qbt_secret_key')
+    expect(loadDaemons().find(d => d.id === 'sec-1')?.apiKey).toBe('qbt_secret_key')
   })
 })

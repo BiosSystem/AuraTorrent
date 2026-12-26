@@ -58,6 +58,7 @@ export interface DaemonConfig {
 }
 
 export const DAEMONS_STORAGE_KEY = 'auratorrent_daemons'
+export const DAEMON_KEYS_SESSION_KEY = 'auratorrent_daemon_keys'
 export const ACTIVE_DAEMON_ID_KEY = 'auratorrent_active_daemon_id'
 
 export const DEFAULT_LOCAL_DAEMON: DaemonConfig = {
@@ -73,9 +74,22 @@ export function getClientMeta(type: TorrentClientType | undefined): ClientTypeMe
   return CLIENT_TYPES.find(c => c.value === type) ?? CLIENT_TYPES[0]
 }
 
+export function isSafeEndpointUrl(url: string): boolean {
+  const trimmed = url.trim()
+  if (!trimmed) return true
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 export function normalizeDaemonUrl(url: string, clientType: TorrentClientType): string {
   const trimmed = url.trim().replace(/\/+$/, '')
   if (!trimmed) return ''
+  if (!isSafeEndpointUrl(trimmed)) return ''
   if (clientType === 'qbittorrent' && !trimmed.endsWith('/api/v2') && /^https?:\/\//i.test(trimmed)) {
     return `${trimmed}/api/v2`
   }
@@ -91,6 +105,16 @@ export function normalizeDaemonUrl(url: string, clientType: TorrentClientType): 
   return trimmed
 }
 
+function loadSessionDaemonKeys(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(DAEMON_KEYS_SESSION_KEY) ?? '{}')
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {}
+  } catch {
+    return {}
+  }
+}
+
 export function loadDaemons(): DaemonConfig[] {
   if (typeof window === 'undefined') return [{ ...DEFAULT_LOCAL_DAEMON }]
   const raw = localStorage.getItem(DAEMONS_STORAGE_KEY)
@@ -100,6 +124,7 @@ export function loadDaemons(): DaemonConfig[] {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return [{ ...DEFAULT_LOCAL_DAEMON }]
     }
+    const sessionKeys = loadSessionDaemonKeys()
     const valid: DaemonConfig[] = parsed
       .filter(
         (item): item is Partial<DaemonConfig> & { id: string; label: string; url: string } =>
@@ -107,14 +132,15 @@ export function loadDaemons(): DaemonConfig[] {
           typeof item === 'object' &&
           typeof (item as DaemonConfig).id === 'string' &&
           typeof (item as DaemonConfig).label === 'string' &&
-          typeof (item as DaemonConfig).url === 'string'
+          typeof (item as DaemonConfig).url === 'string' &&
+          isSafeEndpointUrl((item as DaemonConfig).url)
       )
       .map(item => ({
         id: item.id,
         label: item.label,
         url: item.url,
         clientType: item.clientType && VALID_CLIENT_TYPES.has(item.clientType) ? item.clientType : 'qbittorrent',
-        apiKey: typeof item.apiKey === 'string' && item.apiKey.trim() ? item.apiKey.trim() : undefined,
+        apiKey: sessionKeys[item.id] || undefined,
       }))
 
     if (!valid.some(d => d.id === 'local')) {
@@ -128,7 +154,14 @@ export function loadDaemons(): DaemonConfig[] {
 
 export function saveDaemons(daemons: DaemonConfig[]): void {
   if (typeof window === 'undefined') return
-  localStorage.setItem(DAEMONS_STORAGE_KEY, JSON.stringify(daemons))
+  // Never persist Bearer API keys in localStorage; keep them in sessionStorage only.
+  const sanitized = daemons.map(({ apiKey: _unused, ...rest }) => rest)
+  localStorage.setItem(DAEMONS_STORAGE_KEY, JSON.stringify(sanitized))
+  const keys: Record<string, string> = {}
+  for (const d of daemons) {
+    if (d.apiKey?.trim()) keys[d.id] = d.apiKey.trim()
+  }
+  sessionStorage.setItem(DAEMON_KEYS_SESSION_KEY, JSON.stringify(keys))
 }
 
 export function getActiveDaemonId(): string {

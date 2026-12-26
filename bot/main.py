@@ -469,6 +469,11 @@ async def cmd_list(message: Message):
     await message.reply("\n".join(lines), parse_mode="HTML")
 
 
+def is_safe_torrent_url(url: str) -> bool:
+    lower = url.strip().lower()
+    return lower.startswith(("magnet:", "http://", "https://"))
+
+
 @dp.message(Command("add"))
 @guarded
 async def cmd_add(message: Message):
@@ -476,7 +481,11 @@ async def cmd_add(message: Message):
     if len(parts) < 2:
         await message.reply("Usage: /add <magnet_or_url>")
         return
-    ok = await qbit.add_torrent(parts[1].strip())
+    target_url = parts[1].strip()
+    if not is_safe_torrent_url(target_url):
+        await message.reply("⛔ Only magnet:, http://, or https:// URLs are allowed.")
+        return
+    ok = await qbit.add_torrent(target_url)
     await message.reply("✅ Torrent added." if ok else "❌ Failed to add torrent.")
 
 
@@ -581,7 +590,10 @@ async def cmd_add_feed(message: Message):
     if len(parts) < 2:
         await message.reply("Usage: /add_feed <url> [name]")
         return
-    url = parts[1]
+    url = parts[1].strip()
+    if not url.lower().startswith(("http://", "https://")):
+        await message.reply("⛔ Only http:// or https:// RSS feed URLs are allowed.")
+        return
     name = parts[2] if len(parts) > 2 else ""
     success = await qbit.add_feed(url, name)
     if success:
