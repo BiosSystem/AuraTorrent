@@ -1,3 +1,13 @@
+## [2.9.1] - 2026-12-26
+
+### Security & Infrastructure
+- **Docker & CI Runtime Upgrades:** Upgraded `Dockerfile` and GitHub Actions workflows from End-of-Life `node:20-alpine` (CVE-2026-111497) to **`node:22-alpine`** LTS, and upgraded the NGINX serving stage from `nginx:1.27-alpine` (HTTP/2 RCEs CVE-2026-123007 / CVE-2026-123633) to patched **`nginx:alpine`**.
+- **Security Audit Patches:** Included `logoutUrl` scheme validation (`BottomActions.vue`), session-only daemon API key storage (`daemons.ts`), endpoint URL scheme validation + UTF-8 Basic Auth (`MultiClientAdapter.ts`), and AuraBot `/add` + `/add_feed` URL scheme enforcement (`bot/main.py`).
+- **Dependency Diet:** Removed unused `pixi.js`, `apexcharts`, and `vue3-apexcharts` packages from `package.json` and `package-lock.json`.
+
+### Fixed
+- **Multi-Client Post-Login Stability:** Added safe non-qBittorrent fallbacks in `MultiClientAdapter.ts` (`getBuildInfo`, `getPreferences`, `getLogs`, `getCookies`, `getFeeds`, `getRules`, `getSearchPlugins`) so Transmission, Deluge, and Flood instances never receive qBittorrent-only endpoints.
+
 ## [2.9.0] - 2026-12-26
 
 ### Fixed

@@ -268,6 +268,41 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
       return '5.0.0-flood'
     },
 
+    async getBuildInfo() {
+      if (activeType() === 'qbittorrent') return qbitBase.getBuildInfo()
+      return undefined
+    },
+
+    async getPreferences() {
+      if (activeType() === 'qbittorrent') return qbitBase.getPreferences()
+      return {} as never
+    },
+
+    async getLogs(afterId?: number, logsToInclude?: never) {
+      if (activeType() === 'qbittorrent') return qbitBase.getLogs(afterId, logsToInclude)
+      return []
+    },
+
+    async getCookies() {
+      if (activeType() === 'qbittorrent') return qbitBase.getCookies()
+      return []
+    },
+
+    async getFeeds(withData: boolean) {
+      if (activeType() === 'qbittorrent') return qbitBase.getFeeds(withData)
+      return []
+    },
+
+    async getRules() {
+      if (activeType() === 'qbittorrent') return qbitBase.getRules()
+      return []
+    },
+
+    async getSearchPlugins() {
+      if (activeType() === 'qbittorrent') return qbitBase.getSearchPlugins()
+      return []
+    },
+
     async getMaindata(rid?: number): Promise<MaindataResponse> {
       const type = activeType()
       if (type === 'qbittorrent') return qbitBase.getMaindata(rid)
