@@ -126,7 +126,9 @@ graph TB
 - **Bandwidth Scheduling Matrix** - Paint a 7×24 visual heatmap grid (`Normal`, `Slow`, `Stop`) and toggle **Active** to automatically enforce Alternative Speed Limits or pause all torrents on schedule every minute.
 - **Global Command Palette** - Press `Cmd/Ctrl + K` (or click the `Ctrl+K` chip) to jump to settings tabs, run quick actions (Add Torrent, Pause/Resume All, Toggle Alt Speed, Scheduler, ThemeLab), or search live torrents directly.
 - **AuraTheme Engine Lab** - Adjust glassmorphism blur, neon glow intensity, and accent colors in real-time with startup persistence, JSON export/import, and reset to defaults.
-- **Multi-Client Seedbox & VPS Switcher** - Connect to **qBittorrent**, **Transmission (RPC)**, **Deluge (Web JSON-RPC)**, or **rTorrent / Flood (REST API)** on local NAS, Seedboxes, or Cloud VPS hosts with live connection testing, client badges, and qBittorrent 5.2+ Bearer API key login.
+- **`.torrent` Pre-Upload Preview & Server File Explorer** - Inspect `.torrent` file trees, sizes, comments, and trackers client-side before adding (zero-dependency Bencode parser), and visually browse server directories via qBittorrent 5+ `getDirectoryContent`.
+- **Detailed Torrent Error Diagnostics & UX Polish** - High-visibility diagnostic banners for `missingFiles`, `error`, and failing tracker messages in Torrent Detail Overview, plus Dashboard scroll-position retention and smart right-click multi-selection.
+- **Multi-Client Seedbox & VPS Switcher** - Connect to **qBittorrent**, **Transmission (RPC)**, **Deluge (Web JSON-RPC)**, or **rTorrent / Flood (REST API)** on local NAS, Seedboxes, or Cloud VPS hosts with full Torrent Detail tabs (Files, Trackers, Properties, Peers), live connection testing, client badges, and qBittorrent 5.2+ Bearer API key login.
 - **qBittorrent 5.2 / 5.3 Ready** - Numeric semver feature gating, category share limits (`ratioLimit`, `seedingTimeLimit`, `inactiveSeedingTimeLimit`, `shareLimitsMode`), external IPv6 display, unsaved settings navigation warning, and qBit 5.3 `export_dir` tolerance.
 - **Global Speed Ticker & B-I-O-S HUD** - Press `Ctrl+Shift+T` for the floating I/O sparkline HUD, or type `B-I-O-S` (outside inputs) for the BiosSystem Kernel Diagnostic HUD.
 
@@ -139,7 +141,9 @@ graph TB
 | **Mobile Responsive PWA + Bottom Thumb Bar** | ✅ | ✅ (no thumb bar) | ✅ | ❌ |
 | **qBittorrent 5.2 / 5.3 API & Bearer Auth** | ✅ | ✅ | Partial | ✅ |
 | **Telegram Companion Bot (AuraBot)** | ✅ | ❌ | ❌ | ❌ |
-| **Multi-Daemon Switcher** | ✅ | ❌ | ✅ | ❌ |
+| **Multi-Client Seedbox & VPS (qBit / Transmission / Deluge / Flood)** | ✅ | ❌ | ✅ | ❌ |
+| **`.torrent` Pre-Upload File Preview & Server File Explorer** | ✅ | ❌ | ❌ | ❌ |
+| **Detailed Torrent Error & Tracker Diagnostics** | ✅ | ❌ | ❌ | ❌ |
 | **Visual 7×24 Bandwidth Heatmap Runner** | ✅ | ❌ | ❌ | ❌ |
 | **Global Command Palette (`Ctrl+K`)** | ✅ | ❌ | ❌ | ❌ |
 | **Global Speed Ticker HUD** | ✅ | ❌ | ❌ | ❌ |

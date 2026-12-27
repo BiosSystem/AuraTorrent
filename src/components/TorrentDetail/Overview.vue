@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import PieceCanvas from './PieceCanvas.vue'
 import ColoredChip from '@/components/Core/ColoredChip.vue'
 import ConfirmDeleteDialog from '@/components/Dialogs/Confirm/ConfirmDeleteDialog.vue'
 import MoveTorrentDialog from '@/components/Dialogs/MoveTorrentDialog.vue'
 import MoveTorrentFileDialog from '@/components/Dialogs/MoveTorrentFileDialog.vue'
 import { useI18nUtils } from '@/composables'
-import { FilePriority } from '@/constants/qbit'
+import { FilePriority, TrackerStatus } from '@/constants/qbit'
 import { TorrentState } from '@/constants/vuetorrent'
 import { downloadFile, formatData, formatDataUnit, formatDataValue, formatPercent, formatSpeed, getRatioColor, getTorrentStateColor, splitByUrl } from '@/helpers'
+import qbit from '@/services/qbit'
 import { useContentStore, useDialogStore, useTorrentDetailStore, useTrackerStore, useVueTorrentStore } from '@/stores'
+import type { Tracker } from '@/types/qbit/models'
 import { Torrent } from '@/types/vuetorrent'
 
 const props = defineProps<{ torrent: Torrent; isActive: boolean }>()
@@ -38,6 +40,26 @@ const uploadSpeedAvg = computed(() => properties.value?.up_speed_avg ?? 0)
 const torrentStateColor = computed(() => getTorrentStateColor(props.torrent.state))
 const pieceSize = computed(() => `${parseInt(formatDataValue(torrentPieceSize.value, true))} ${formatDataUnit(torrentPieceSize.value, true)}`)
 const isFetchingMetadata = computed(() => [TorrentState.META_DOWNLOAD, TorrentState.FORCED_META_DOWNLOAD].includes(props.torrent.state))
+const isErrorState = computed(() => [TorrentState.ERROR, TorrentState.MISSING_FILES].includes(props.torrent.state))
+const detailedTrackers = ref<Tracker[]>([])
+const failingTrackers = computed(() => detailedTrackers.value.filter(tr => tr.status === TrackerStatus.NOT_WORKING && Boolean(tr.msg)))
+
+async function loadTrackerDiagnostics(hash: string) {
+  try {
+    detailedTrackers.value = await qbit.getTorrentTrackers(hash)
+  } catch {
+    detailedTrackers.value = []
+  }
+}
+
+watch(
+  () => props.torrent.hash,
+  hash => {
+    if (hash) void loadTrackerDiagnostics(hash)
+  },
+  { immediate: true }
+)
+
 const ratioColor = computed(() => {
   if (!vuetorrentStore.enableRatioColors) return ''
   return getRatioColor(props.torrent.ratio)
@@ -113,7 +135,7 @@ onUnmounted(() => {
     <v-card-subtitle>
       <div id="torrent-detail-comment" class="text-wrap">
         <template v-for="(commentPart, i) in splitByUrl(comment)" :key="i">
-          <a v-if="commentPart.isUrl" target="_blank" :href="(commentPart.protocol ? '' : 'https://') + commentPart.raw">{{ commentPart.raw }}</a>
+          <a v-if="commentPart.isUrl" target="_blank" rel="noopener noreferrer" :href="(commentPart.protocol ? '' : 'https://') + commentPart.raw">{{ commentPart.raw }}</a>
           <span v-else>{{ commentPart.raw }}</span>
         </template>
       </div>
@@ -141,6 +163,19 @@ onUnmounted(() => {
       </div>
     </v-card-subtitle>
     <v-card-text>
+      <v-alert v-if="isErrorState || failingTrackers.length > 0" type="error" variant="tonal" density="compact" class="mb-4" icon="mdi-alert-circle-outline">
+        <div class="font-weight-medium">
+          {{ isErrorState ? `${getTorrentStateString(torrent.state)} — ${torrent.name}` : 'Tracker Diagnostics' }}
+        </div>
+        <div v-if="torrent.state === TorrentState.MISSING_FILES" class="text-caption mt-1">
+          Verify the save path ({{ torrent.savePath }}) is mounted and accessible, then run Force Recheck.
+        </div>
+        <ul v-if="failingTrackers.length > 0" class="text-caption mt-1 pl-4">
+          <li v-for="tr in failingTrackers" :key="tr.url">
+            <strong>{{ tr.url }}:</strong> {{ tr.msg }}
+          </li>
+        </ul>
+      </v-alert>
       <v-row>
         <v-col cols="12" md="6">
           <v-row>

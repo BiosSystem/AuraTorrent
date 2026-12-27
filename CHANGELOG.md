@@ -1,3 +1,17 @@
+## [3.0.0] - 2026-12-27
+
+### Added
+- **`.torrent` File Content Preview (`src/helpers/bencode.ts`, `AddTorrentDialog.vue`):** Zero-dependency client-side Bencode parser (with prototype-pollution key guards) that previews torrent names, file counts, total sizes, trackers, comments, and full scrollable file lists right inside the Add Torrent dialog before uploading to the server.
+- **Visual Server File Explorer (`ServerFileExplorerDialog.vue`, `ServerPathField.vue`):** Added an interactive directory browser modal powered by qBittorrent 5+ `getDirectoryContent` API so users can visually navigate folders, jump up to parent directories, or type paths directly when choosing Save/Download paths.
+- **Detailed Torrent Error Diagnostics (`Overview.vue`):** Added a high-visibility diagnostic banner at the top of Torrent Detail Overview displaying error/missing-file recovery hints and failing tracker URLs + error messages (alongside `rel="noopener noreferrer"` hardening on external comment links).
+- **Full Multi-Client Torrent Detail Inspection (`MultiClientAdapter.ts`):** Implemented `getTorrentFiles`, `getTorrentTrackers`, `getTorrentProperties`, `syncTorrentPeers`, `getTorrentPieceStates`, and v5 `stopTorrents`/`startTorrents` adapters for **Transmission (RPC)**, **Deluge (Web JSON-RPC)**, and **rTorrent / Flood (REST)** so the Content, Trackers, Overview, and Peers tabs work seamlessly on non-qBittorrent Seedboxes and VPS servers.
+- **Unit Tests (`src/helpers/bencode.spec.ts`):** Added unit tests covering Bencode decoding, multi-file `.torrent` metadata extraction, and malformed-input handling.
+
+### Fixed
+- **Dashboard Scroll Position Retention (`Dashboard.vue`, `dashboard.ts`):** Preserved `#torrentList` scroll offset when navigating into Torrent Details and returning to the Dashboard.
+- **Right-Click Multi-Selection (`Dashboard.vue`):** Automatically includes a right-clicked torrent in the active multi-selection when multi-select mode is enabled.
+- **Active Tracker Filter Chip (`ActiveFilters.vue`):** Wired the missing click handler on the multi-tracker active filter chip so users can toggle/clear it directly.
+
 ## [2.9.1] - 2026-12-26
 
 ### Security & Infrastructure
