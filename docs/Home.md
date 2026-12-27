@@ -1,18 +1,29 @@
-# AuraTorrent Developer Wiki
+# AuraTorrent Documentation & Wiki Hub
 
-Welcome to the **AuraTorrent Developer Wiki**. This section provides technical insights, architectural breakdowns, and feature guides for developers, contributors, and power users.
+Welcome to the **AuraTorrent** documentation hub. For the complete, always-current **WikiHow** (including step-by-step user guides, Seedbox/VPS setup, Telegram AuraBot setup, and the full Developer & AI Agent handbook), visit the live **[GitHub Wiki](https://github.com/BiosSystem/AuraTorrent/wiki)**.
 
-## 📚 Table of Contents
+## 📖 Live GitHub Wiki (WikiHow)
 
-- **[Execution Architecture](Architecture.md)**: Deep dive into the Vue 3 + Vuetify 4 + Vite 8 frontend, decoupled Pinia stores, Easy Mode Smart Summary engine, bundle-diet architecture (2D canvas + SVG sparklines), and qBittorrent 4.4–5.3 API integration.
-- **[ThemeLab CSS Customization Engine](ThemeLab-Engine.md)**: How the live CSS custom property editor (`--aura-accent`, `--aura-blur`, `--aura-glow`) applies glassmorphism, sanitizes JSON imports/exports, and persists across reloads.
-- **[Bandwidth Scheduler Matrix](Bandwidth-Scheduler.md)**: How the 7×24 Mon–Sun heatmap grid evaluates the current hour every 60 seconds to enforce Normal, Alternative Speed Limits, or Pause All modes.
+### For Users
+- **[Wiki Home](https://github.com/BiosSystem/AuraTorrent/wiki)** — Overview & quick navigation
+- **[Installation Guide](https://github.com/BiosSystem/AuraTorrent/wiki/Installation)** — qBittorrent WebUI, Docker, Docker Compose, and Mobile PWA installation
+- **[User Guide (WikiHow)](https://github.com/BiosSystem/AuraTorrent/wiki/User-Guide-WikiHow)** — Step-by-step guides for Easy Mode, `.torrent` Pre-Upload Preview, Server File Explorer, Error Diagnostics, and daily workflows
+- **[Seedbox & VPS Setup](https://github.com/BiosSystem/AuraTorrent/wiki/Seedbox-and-VPS-Setup)** — Connecting qBittorrent (Cookie & 5.2+ API Keys), Transmission, Deluge, and rTorrent/Flood + reverse-proxy CORS guides
+- **[Power Features](https://github.com/BiosSystem/AuraTorrent/wiki/Features)** — Bandwidth Scheduler Matrix, ThemeLab, Command Palette (`Ctrl+K`), Speed Ticker HUD, and Keyboard Shortcuts
+- **[Telegram AuraBot Guide](https://github.com/BiosSystem/AuraTorrent/wiki/AuraBot-Guide)** — Configuring Telegram notifications and remote bot commands
+- **[Configuration Reference](https://github.com/BiosSystem/AuraTorrent/wiki/Configuration)** — WebUI settings and qBittorrent 5.2/5.3 preferences
+- **[FAQ & Troubleshooting](https://github.com/BiosSystem/AuraTorrent/wiki/FAQ)** — Common questions and fixes
 
-## 🚀 Getting Started for Developers
+### For Developers & AI Agents
+- **[Development & AI Agent Guide](https://github.com/BiosSystem/AuraTorrent/wiki/Development)** — Local dev setup, full codebase architecture, testing, lint/style rules, and AI coding agent guardrails
+- **[Workflow & Release How-To](https://github.com/BiosSystem/AuraTorrent/wiki/Workflow-How-To)** — CI/CD pipelines, branch protection, and tag-driven releases
+- **[Security Architecture](https://github.com/BiosSystem/AuraTorrent/wiki/Security)** — Threat model, headers, credential storage, and audit policy
+- **[Changelog](https://github.com/BiosSystem/AuraTorrent/wiki/Changelog)** — Release history through `v3.0.0`
 
-- See the **Developer Setup** section in [README.md](../README.md) and workflow rules in [CONTRIBUTING.md](../CONTRIBUTING.md).
-- Run `npm run lint`, `npm test` (392 Vitest unit tests across 31 files), `python -m pytest bot/tests -v` (15 AuraBot tests), and `npm run build` before opening a pull request.
+## 📁 Local Repository Reference (`docs/`)
 
-## 🔒 Security Posture
-
-AuraTorrent enforces strict web security boundaries (CSP, COOP/CORP, session-scoped API keys, logout cache purge, DOMPurify `noopener` enforcement, `auratorrent_*` storage isolation, and rate-limited AuraBot commands). Read [SECURITY.md](../SECURITY.md) before modifying auth, API, or PWA code.
+- **[Execution Architecture](Architecture.md)** — Core modules, Pinia stores, Multi-Client Adapter, and qBittorrent 4.4–5.3 API integration
+- **[ThemeLab CSS Customization Engine](ThemeLab-Engine.md)** — Live CSS custom properties (`--aura-accent`, `--aura-blur`, `--aura-glow`) and JSON sanitization
+- **[Bandwidth Scheduler Matrix](Bandwidth-Scheduler.md)** — 7×24 schedule evaluation and resilience notes
+- **[Contributing Guidelines](../CONTRIBUTING.md)** — Repository rules and PR standards
+- **[Security Policy](../SECURITY.md)** — Vulnerability reporting and security posture
