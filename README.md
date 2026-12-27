@@ -46,6 +46,16 @@ of BiosSystem proprietary systems is prohibited.
 </p>
 
 <p align="center">
+  <h3>🌐 Multi-Client Seedbox &amp; VPS Switcher (qBit · Transmission · Deluge · Flood)</h3>
+  <img src="docs/screenshots/auratorrent_multiclient_menu.png" width="800" alt="AuraTorrent Multi-Client Server Switcher" />
+</p>
+
+<p align="center">
+  <h3>🔌 Seedbox &amp; VPS Server Manager with Live Connection Testing</h3>
+  <img src="docs/screenshots/auratorrent_server_manager.png" width="800" alt="AuraTorrent Seedbox and VPS Server Manager" />
+</p>
+
+<p align="center">
   <h3>⌘ Global Command Palette (Ctrl/Cmd+K)</h3>
   <img src="docs/screenshots/auratorrent_command_palette.png" width="800" alt="AuraTorrent Command Palette" />
 </p>
