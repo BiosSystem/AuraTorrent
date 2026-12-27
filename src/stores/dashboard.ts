@@ -18,6 +18,7 @@ export const useDashboardStore = defineStore(
     const displayMode = ref(DashboardDisplayMode.LIST)
     const compactDensity = ref(false)
     const uiMode = ref<'easy' | 'advanced'>('advanced')
+    const lastScrollTop = ref(0)
 
     function setUiMode(mode: 'easy' | 'advanced') {
       if (uiMode.value === mode) return
@@ -155,6 +156,7 @@ export const useDashboardStore = defineStore(
       compactDensity,
       uiMode,
       setUiMode,
+      lastScrollTop,
       torrentCountString,
       isTorrentInSelection,
       selectTorrent,

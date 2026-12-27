@@ -1,11 +1,11 @@
 import axios, { type AxiosInstance, type AxiosResponse } from 'axios'
 import type IProvider from './IProvider'
 import QBitProvider from './QbitProvider'
-import { ConnectionStatus, TorrentState } from '@/constants/qbit'
+import { ConnectionStatus, FilePriority, PieceState, TorrentState, TrackerStatus } from '@/constants/qbit'
 import { getActiveDaemon, isSafeEndpointUrl, type TorrentClientType } from '@/helpers/daemons'
-import type { QbitTorrent, ServerState } from '@/types/qbit/models'
+import type { Peer, QbitTorrent, ServerState, TorrentFile, TorrentProperties, Tracker } from '@/types/qbit/models'
 import type { AddTorrentPayload, LoginPayload } from '@/types/qbit/payloads'
-import type { MaindataResponse } from '@/types/qbit/responses'
+import type { MaindataResponse, TorrentPeersResponse } from '@/types/qbit/responses'
 
 function mapTransmissionState(status: number, error: number): TorrentState {
   if (error > 0) return TorrentState.ERROR
@@ -144,6 +144,51 @@ function makeBaseQbitTorrent(partial: Partial<QbitTorrent> & { hash: string; nam
     uploaded: 0,
     uploaded_session: 0,
     upspeed: 0,
+    ...partial,
+  }
+}
+
+function makeBaseTorrentProperties(partial: Partial<TorrentProperties> & { hash: string }): TorrentProperties {
+  return {
+    addition_date: 0,
+    comment: '',
+    completion_date: 0,
+    created_by: '',
+    creation_date: 0,
+    dl_limit: -1,
+    dl_speed: 0,
+    dl_speed_avg: 0,
+    download_path: '',
+    eta: 8640000,
+    has_metadata: true,
+    infohash_v1: partial.hash,
+    infohash_v2: '',
+    last_seen: 0,
+    name: partial.hash,
+    nb_connections: 0,
+    nb_connections_limit: 0,
+    peers: 0,
+    peers_total: 0,
+    piece_size: 0,
+    pieces_have: 0,
+    pieces_num: 0,
+    private: false,
+    reannounce: 0,
+    save_path: '',
+    seeding_time: 0,
+    seeds: 0,
+    seeds_total: 0,
+    share_ratio: 0,
+    time_elapsed: 0,
+    total_downloaded: 0,
+    total_downloaded_session: 0,
+    total_size: 0,
+    total_uploaded: 0,
+    total_uploaded_session: 0,
+    total_wasted: 0,
+    up_limit: -1,
+    up_speed: 0,
+    up_speed_avg: 0,
     ...partial,
   }
 }
@@ -579,6 +624,393 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
       if (type === 'transmission') {
         const sess = await transmissionRpc('session-get')
         await transmissionRpc('session-set', { 'alt-speed-enabled': !sess['alt-speed-enabled'] })
+      }
+    },
+
+    async stopTorrents(hashes: string[]): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.stopTorrents(hashes)
+      return this.pauseTorrents!(hashes)
+    },
+
+    async stopAllTorrents(): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.stopAllTorrents()
+      return this.pauseTorrents!(['all'])
+    },
+
+    async pauseAllTorrents(): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.pauseAllTorrents()
+      return this.pauseTorrents!(['all'])
+    },
+
+    async startTorrents(hashes: string[]): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.startTorrents(hashes)
+      return this.resumeTorrents!(hashes)
+    },
+
+    async startAllTorrents(): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.startAllTorrents()
+      return this.resumeTorrents!(['all'])
+    },
+
+    async resumeAllTorrents(): Promise<void> {
+      if (activeType() === 'qbittorrent') return qbitBase.resumeAllTorrents()
+      return this.resumeTorrents!(['all'])
+    },
+
+    async getTorrentPieceStates(hash: string): Promise<PieceState[]> {
+      if (activeType() === 'qbittorrent') return qbitBase.getTorrentPieceStates(hash)
+      return []
+    },
+
+    async getTorrentFiles(hash: string, indexes?: number[]): Promise<TorrentFile[]> {
+      const type = activeType()
+      if (type === 'qbittorrent') return qbitBase.getTorrentFiles(hash, indexes)
+
+      if (type === 'transmission') {
+        const res = await transmissionRpc('torrent-get', { ids: [hash], fields: ['files', 'fileStats'] })
+        const t = res.torrents?.[0]
+        const files: Array<{ name?: string; length?: number; bytesCompleted?: number }> = t?.files ?? []
+        const stats: Array<{ wanted?: boolean; priority?: number }> = t?.fileStats ?? []
+        return files.map((f, idx) => {
+          const size = Number(f.length ?? 0)
+          const done = Number(f.bytesCompleted ?? 0)
+          const st = stats[idx]
+          let priority = FilePriority.NORMAL
+          if (st?.wanted === false) priority = FilePriority.DO_NOT_DOWNLOAD
+          else if ((st?.priority ?? 0) > 0) priority = FilePriority.HIGH
+          return {
+            index: idx,
+            name: String(f.name ?? `file_${idx}`),
+            size,
+            progress: size > 0 ? Math.min(1, done / size) : 1,
+            priority,
+            availability: 1,
+            piece_range: [0, 0],
+          }
+        })
+      }
+
+      if (type === 'deluge') {
+        const res = await delugeRpc('core.get_torrent_status', [hash, ['files', 'file_progress', 'file_priorities']])
+        const files: Array<{ index?: number; path?: string; size?: number }> = res?.files ?? []
+        const progresses: number[] = res?.file_progress ?? []
+        const priorities: number[] = res?.file_priorities ?? []
+        return files.map((f, idx) => {
+          const prio = priorities[idx] ?? 1
+          let priority = FilePriority.NORMAL
+          if (prio === 0) priority = FilePriority.DO_NOT_DOWNLOAD
+          else if (prio >= 7) priority = FilePriority.MAXIMAL
+          else if (prio >= 5) priority = FilePriority.HIGH
+          return {
+            index: Number(f.index ?? idx),
+            name: String(f.path ?? `file_${idx}`),
+            size: Number(f.size ?? 0),
+            progress: Number(progresses[idx] ?? 0),
+            priority,
+            availability: 1,
+            piece_range: [0, 0],
+          }
+        })
+      }
+
+      // Flood / rTorrent
+      const floodFiles = await floodRequest<Array<{ index?: number; path?: string; filename?: string; percentComplete?: number; priority?: number; sizeBytes?: number }>>(
+        'get',
+        `/torrents/${encodeURIComponent(hash)}/contents`
+      ).catch(() => [])
+      return (Array.isArray(floodFiles) ? floodFiles : []).map((f, idx) => {
+        const prio = Number(f.priority ?? 1)
+        let priority = FilePriority.NORMAL
+        if (prio === 0) priority = FilePriority.DO_NOT_DOWNLOAD
+        else if (prio >= 2) priority = FilePriority.HIGH
+        return {
+          index: Number(f.index ?? idx),
+          name: String(f.path || f.filename || `file_${idx}`),
+          size: Number(f.sizeBytes ?? 0),
+          progress: Number(f.percentComplete ?? 0) / 100,
+          priority,
+          availability: 1,
+          piece_range: [0, 0],
+        }
+      })
+    },
+
+    async getTorrentTrackers(hash: string): Promise<Tracker[]> {
+      const type = activeType()
+      if (type === 'qbittorrent') return qbitBase.getTorrentTrackers(hash)
+
+      if (type === 'transmission') {
+        const res = await transmissionRpc('torrent-get', { ids: [hash], fields: ['trackerStats'] })
+        const stats: Array<Record<string, unknown>> = res.torrents?.[0]?.trackerStats ?? []
+        return stats.map((s, idx) => {
+          const succeeded = Boolean(s.lastAnnounceSucceeded)
+          const hasAnnounced = Boolean(s.hasAnnounced)
+          let status = TrackerStatus.NOT_YET_CONTACTED
+          if (hasAnnounced) status = succeeded ? TrackerStatus.WORKING : TrackerStatus.NOT_WORKING
+          return {
+            url: typeof s.announce === 'string' ? s.announce : '',
+            tier: Number(s.tier ?? idx),
+            status,
+            num_peers: Number(s.lastAnnouncePeerCount ?? 0),
+            num_seeds: Number(s.seederCount ?? 0),
+            num_leeches: Number(s.leecherCount ?? 0),
+            num_downloaded: Number(s.downloadCount ?? 0),
+            msg: typeof s.lastAnnounceResult === 'string' ? s.lastAnnounceResult : '',
+          }
+        })
+      }
+
+      if (type === 'deluge') {
+        const res = await delugeRpc('core.get_torrent_status', [hash, ['trackers', 'tracker_status']])
+        const trackers: Array<{ url?: string; tier?: number }> = res?.trackers ?? []
+        const statusMsg = typeof res?.tracker_status === 'string' ? res.tracker_status : ''
+        const isError = statusMsg.toLowerCase().includes('error')
+        return trackers.map((tr, idx) => ({
+          url: String(tr.url ?? ''),
+          tier: Number(tr.tier ?? idx),
+          status: isError ? TrackerStatus.NOT_WORKING : TrackerStatus.WORKING,
+          num_peers: 0,
+          num_seeds: 0,
+          num_leeches: 0,
+          num_downloaded: 0,
+          msg: idx === 0 ? statusMsg : '',
+        }))
+      }
+
+      // Flood / rTorrent
+      const floodTrackers = await floodRequest<Array<{ url?: string }>>('get', `/torrents/${encodeURIComponent(hash)}/trackers`).catch(() => [])
+      return (Array.isArray(floodTrackers) ? floodTrackers : []).map((tr, idx) => ({
+        url: String(tr.url ?? ''),
+        tier: idx,
+        status: TrackerStatus.WORKING,
+        num_peers: 0,
+        num_seeds: 0,
+        num_leeches: 0,
+        num_downloaded: 0,
+        msg: '',
+      }))
+    },
+
+    async getTorrentProperties(hash: string): Promise<TorrentProperties> {
+      const type = activeType()
+      if (type === 'qbittorrent') return qbitBase.getTorrentProperties(hash)
+
+      if (type === 'transmission') {
+        const res = await transmissionRpc('torrent-get', {
+          ids: [hash],
+          fields: [
+            'hashString',
+            'name',
+            'comment',
+            'creator',
+            'dateCreated',
+            'addedDate',
+            'doneDate',
+            'downloadDir',
+            'totalSize',
+            'downloadedEver',
+            'uploadedEver',
+            'rateDownload',
+            'rateUpload',
+            'eta',
+            'uploadRatio',
+            'pieceSize',
+            'pieceCount',
+            'haveValid',
+            'isPrivate',
+            'secondsDownloading',
+            'secondsSeeding',
+            'peersConnected',
+            'peersSendingToUs',
+            'peersGettingFromUs',
+          ],
+        })
+        const t = res.torrents?.[0] ?? {}
+        const pieceSize = Number(t.pieceSize ?? 0)
+        const haveValid = Number(t.haveValid ?? 0)
+        return makeBaseTorrentProperties({
+          hash,
+          name: typeof t.name === 'string' ? t.name : hash,
+          comment: typeof t.comment === 'string' ? t.comment : '',
+          created_by: typeof t.creator === 'string' ? t.creator : '',
+          creation_date: Number(t.dateCreated ?? 0),
+          addition_date: Number(t.addedDate ?? 0),
+          completion_date: Number(t.doneDate ?? 0),
+          save_path: typeof t.downloadDir === 'string' ? t.downloadDir : '',
+          total_size: Number(t.totalSize ?? 0),
+          total_downloaded: Number(t.downloadedEver ?? 0),
+          total_uploaded: Number(t.uploadedEver ?? 0),
+          dl_speed: Number(t.rateDownload ?? 0),
+          up_speed: Number(t.rateUpload ?? 0),
+          eta: Number(t.eta ?? -1) < 0 ? 8640000 : Number(t.eta),
+          share_ratio: Number(t.uploadRatio ?? 0),
+          piece_size: pieceSize,
+          pieces_num: Number(t.pieceCount ?? 0),
+          pieces_have: pieceSize > 0 ? Math.floor(haveValid / pieceSize) : 0,
+          private: Boolean(t.isPrivate),
+          time_elapsed: Number(t.secondsDownloading ?? 0) + Number(t.secondsSeeding ?? 0),
+          seeding_time: Number(t.secondsSeeding ?? 0),
+          nb_connections: Number(t.peersConnected ?? 0),
+          seeds: Number(t.peersSendingToUs ?? 0),
+          peers: Number(t.peersGettingFromUs ?? 0),
+        })
+      }
+
+      if (type === 'deluge') {
+        const t = (await delugeRpc('core.get_torrent_status', [
+          hash,
+          [
+            'name',
+            'comment',
+            'save_path',
+            'total_size',
+            'total_done',
+            'total_uploaded',
+            'download_payload_rate',
+            'upload_payload_rate',
+            'eta',
+            'ratio',
+            'piece_length',
+            'num_pieces',
+            'private',
+            'time_added',
+            'seeding_time',
+            'active_time',
+            'num_seeds',
+            'total_seeds',
+            'num_peers',
+            'total_peers',
+          ],
+        ])) as Record<string, unknown>
+        const pieceSize = Number(t?.piece_length ?? 0)
+        const totalDone = Number(t?.total_done ?? 0)
+        return makeBaseTorrentProperties({
+          hash,
+          name: typeof t?.name === 'string' ? t.name : hash,
+          comment: typeof t?.comment === 'string' ? t.comment : '',
+          save_path: typeof t?.save_path === 'string' ? t.save_path : '',
+          total_size: Number(t?.total_size ?? 0),
+          total_downloaded: totalDone,
+          total_uploaded: Number(t?.total_uploaded ?? 0),
+          dl_speed: Number(t?.download_payload_rate ?? 0),
+          up_speed: Number(t?.upload_payload_rate ?? 0),
+          eta: Number(t?.eta ?? 0) <= 0 ? 8640000 : Number(t?.eta),
+          share_ratio: Number(t?.ratio ?? 0),
+          piece_size: pieceSize,
+          pieces_num: Number(t?.num_pieces ?? 0),
+          pieces_have: pieceSize > 0 ? Math.floor(totalDone / pieceSize) : 0,
+          private: Boolean(t?.private),
+          addition_date: Number(t?.time_added ?? 0),
+          seeding_time: Number(t?.seeding_time ?? 0),
+          time_elapsed: Number(t?.active_time ?? 0),
+          seeds: Number(t?.num_seeds ?? 0),
+          seeds_total: Number(t?.total_seeds ?? 0),
+          peers: Number(t?.num_peers ?? 0),
+          peers_total: Number(t?.total_peers ?? 0),
+        })
+      }
+
+      // Flood / rTorrent
+      const details = await floodRequest<Record<string, unknown>>('get', `/torrents/${encodeURIComponent(hash)}/details`).catch((): Record<string, unknown> => ({}))
+      return makeBaseTorrentProperties({
+        hash,
+        comment: typeof details?.comment === 'string' ? details.comment : '',
+        creation_date: Number(details?.creationDate ?? 0),
+        private: Boolean(details?.isPrivate),
+      })
+    },
+
+    async syncTorrentPeers(hash: string, rid?: number): Promise<TorrentPeersResponse> {
+      const type = activeType()
+      if (type === 'qbittorrent') return qbitBase.syncTorrentPeers(hash, rid)
+
+      const peersMap: Record<string, Peer> = {}
+
+      if (type === 'transmission') {
+        const res = await transmissionRpc('torrent-get', { ids: [hash], fields: ['peers'] })
+        const peers: Array<Record<string, unknown>> = res.torrents?.[0]?.peers ?? []
+        for (const p of peers) {
+          const ip = typeof p.address === 'string' ? p.address : ''
+          const port = Number(p.port ?? 0)
+          if (!ip) continue
+          const client = typeof p.clientName === 'string' ? p.clientName : ''
+          peersMap[`${ip}:${port}`] = {
+            ip,
+            port,
+            client,
+            peer_id_client: client,
+            connection: p.isUTP ? 'uTP' : 'BT',
+            dl_speed: Number(p.rateToClient ?? 0),
+            up_speed: Number(p.rateToPeer ?? 0),
+            downloaded: 0,
+            uploaded: 0,
+            progress: Number(p.progress ?? 0),
+            relevance: 1,
+            files: '',
+            flags: typeof p.flagStr === 'string' ? p.flagStr : '',
+            flags_desc: '',
+          }
+        }
+      } else if (type === 'deluge') {
+        const res = await delugeRpc('core.get_torrent_status', [hash, ['peers']])
+        const peers: Array<Record<string, unknown>> = res?.peers ?? []
+        for (const p of peers) {
+          const ipPort = typeof p.ip === 'string' ? p.ip : ''
+          if (!ipPort) continue
+          const lastColon = ipPort.lastIndexOf(':')
+          const ip = lastColon > 0 ? ipPort.slice(0, lastColon) : ipPort
+          const port = lastColon > 0 ? Number(ipPort.slice(lastColon + 1)) || 0 : 0
+          const client = typeof p.client === 'string' ? p.client : ''
+          peersMap[ipPort] = {
+            ip,
+            port,
+            client,
+            peer_id_client: client,
+            connection: 'BT',
+            country_code: typeof p.country === 'string' ? p.country : undefined,
+            dl_speed: Number(p.down_speed ?? 0),
+            up_speed: Number(p.up_speed ?? 0),
+            downloaded: 0,
+            uploaded: 0,
+            progress: Number(p.progress ?? 0),
+            relevance: 1,
+            files: '',
+            flags: '',
+            flags_desc: '',
+          }
+        }
+      } else {
+        const floodPeers = await floodRequest<Array<Record<string, unknown>>>('get', `/torrents/${encodeURIComponent(hash)}/peers`).catch(() => [])
+        for (const p of Array.isArray(floodPeers) ? floodPeers : []) {
+          const ip = typeof p.address === 'string' ? p.address : ''
+          const port = Number(p.port ?? 0)
+          if (!ip) continue
+          const client = typeof p.clientVersion === 'string' ? p.clientVersion : ''
+          peersMap[`${ip}:${port}`] = {
+            ip,
+            port,
+            client,
+            peer_id_client: client,
+            connection: p.isEncrypted ? 'BT (Enc)' : 'BT',
+            country_code: typeof p.country === 'string' ? p.country : undefined,
+            dl_speed: Number(p.downloadRate ?? 0),
+            up_speed: Number(p.uploadRate ?? 0),
+            downloaded: 0,
+            uploaded: 0,
+            progress: Number(p.completedPercent ?? 0) / 100,
+            relevance: 1,
+            files: '',
+            flags: '',
+            flags_desc: '',
+          }
+        }
+      }
+
+      return {
+        full_update: true,
+        rid: (rid ?? 0) + 1,
+        peers: peersMap,
+        show_flags: true,
       }
     },
   }

@@ -113,7 +113,7 @@ async function onTorrentRightClick(e: MouseEvent | Touch, torrent: TorrentType) 
   if (!isSelectionMultiple.value) {
     dashboardStore.unselectAllTorrents()
     dashboardStore.selectTorrent(torrent.hash)
-  } else if (selectedTorrents.value.length === 0) {
+  } else if (!dashboardStore.isTorrentInSelection(torrent.hash)) {
     dashboardStore.selectTorrent(torrent.hash)
   }
 }
@@ -202,9 +202,19 @@ watch(
 
 onMounted(() => {
   document.addEventListener('keydown', handleKeyboardShortcuts)
+  void nextTick(() => {
+    const listEl = document.getElementById('torrentList')
+    if (listEl && dashboardStore.lastScrollTop > 0) {
+      listEl.scrollTop = dashboardStore.lastScrollTop
+    }
+  })
 })
 
 onBeforeUnmount(() => {
+  const listEl = document.getElementById('torrentList')
+  if (listEl) {
+    dashboardStore.lastScrollTop = listEl.scrollTop
+  }
   document.removeEventListener('keydown', handleKeyboardShortcuts)
 })
 </script>

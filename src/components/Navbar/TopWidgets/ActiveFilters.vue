@@ -256,7 +256,7 @@ function resetTrackerFilter() {
           }}</span>
           <span v-else>{{ t('navbar.top.active_filters.tracker', { value: aggregatedTrackerFilters[0].value }) }}</span>
         </v-chip>
-        <v-chip v-else :color="trackerFilterColor" variant="elevated" closable @click:close="resetTrackerFilter()">
+        <v-chip v-else :color="trackerFilterColor" variant="elevated" closable @click="toggleTrackerFilter()" @click:close="resetTrackerFilter()">
           <template #prepend>
             <v-icon class="mr-1">
               {{ isTrackerFilterActive ? 'mdi-filter' : 'mdi-filter-off' }}

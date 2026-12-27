@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
 import { computed, ref } from 'vue'
+import ServerFileExplorerDialog from '@/components/Dialogs/ServerFileExplorerDialog.vue'
 import { DirectoryContentMode } from '@/constants/qbit'
 import { HistoryKey } from '@/constants/vuetorrent'
 import qbit from '@/services/qbit'
@@ -13,6 +14,7 @@ const props = defineProps<{
 
 const modelValue = defineModel<string | undefined>({ required: true })
 const serverItems = ref<string[]>([])
+const explorerOpen = ref(false)
 
 const appStore = useAppStore()
 const historyStore = useHistoryStore()
@@ -70,10 +72,17 @@ defineExpose({
       <slot name="append" v-bind="slotProps" />
     </template>
     <template #append-inner="slotProps">
+      <v-tooltip v-if="appStore.usesQbit5" text="Browse server folders" location="top">
+        <template #activator="{ props: tipProps }">
+          <v-btn v-bind="tipProps" icon="mdi-folder-search-outline" size="x-small" variant="text" @click.stop="explorerOpen = true" />
+        </template>
+      </v-tooltip>
       <slot name="append-inner" v-bind="slotProps" />
     </template>
     <template #prepend-inner="slotProps">
       <slot name="prepend-inner" v-bind="slotProps" />
     </template>
   </v-combobox>
+
+  <ServerFileExplorerDialog v-if="explorerOpen" v-model="explorerOpen" :initial-path="modelValue" @select="val => (modelValue = val)" />
 </template>

@@ -1,11 +1,13 @@
 <script lang="ts" setup>
 import { storeToRefs } from 'pinia'
-import { computed, onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, ref, watch } from 'vue'
 import { toast } from 'vue3-toastify'
 import AddTorrentParamsForm from './AddTorrentParamsForm.vue'
 import HistoryField from '@/components/Core/HistoryField.vue'
 import { useDialog, useI18nUtils } from '@/composables'
 import { HistoryKey } from '@/constants/vuetorrent'
+import { formatData } from '@/helpers'
+import { parseTorrentFile, type TorrentPreview } from '@/helpers/bencode'
 import { useAddTorrentStore, useAppStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import { AddTorrentPayload } from '@/types/qbit/payloads'
 
@@ -29,6 +31,20 @@ const vueTorrentStore = useVueTorrentStore()
 
 const fileOverflowDisplayLimit = 2
 const isSubmitting = ref(false)
+const torrentPreviews = ref<TorrentPreview[]>([])
+
+watch(
+  files,
+  async newFiles => {
+    if (!newFiles || newFiles.length === 0) {
+      torrentPreviews.value = []
+      return
+    }
+    const parsed = await Promise.all(newFiles.slice(0, 10).map(parseTorrentFile))
+    torrentPreviews.value = parsed.filter((p): p is TorrentPreview => p !== null)
+  },
+  { immediate: true }
+)
 
 const isFormValid = computed(() => urls.value.length > 0 || files.value.length > 0)
 
@@ -151,6 +167,36 @@ onBeforeMount(() => {
                 </span>
               </template>
             </v-file-input>
+
+            <v-expansion-panels v-if="torrentPreviews.length > 0" variant="accordion" class="mb-4">
+              <v-expansion-panel v-for="preview in torrentPreviews" :key="preview.fileName">
+                <v-expansion-panel-title>
+                  <v-icon icon="mdi-file-eye-outline" color="accent" class="mr-2" size="18" />
+                  <span class="font-weight-medium text-truncate mr-2">{{ preview.name }}</span>
+                  <v-spacer />
+                  <v-chip size="x-small" variant="tonal" color="info" class="tabular-nums mr-2">
+                    {{ preview.files.length }} file{{ preview.files.length === 1 ? '' : 's' }} · {{ formatData(preview.totalSize, vueTorrentStore.useBinarySize) }}
+                  </v-chip>
+                </v-expansion-panel-title>
+                <v-expansion-panel-text>
+                  <div v-if="preview.comment" class="text-caption text-muted mb-2">{{ preview.comment }}</div>
+                  <div v-if="preview.trackers.length > 0" class="text-caption text-muted mb-2">
+                    Trackers: {{ preview.trackers.slice(0, 3).join(', ') }}<span v-if="preview.trackers.length > 3"> (+{{ preview.trackers.length - 3 }} more)</span>
+                  </div>
+                  <v-list density="compact" max-height="180" class="overflow-y-auto overflow-x-auto">
+                    <v-list-item v-for="f in preview.files.slice(0, 100)" :key="f.path" density="compact">
+                      <v-list-item-title class="text-caption" style="white-space: nowrap">{{ f.path }}</v-list-item-title>
+                      <template #append>
+                        <span class="text-caption text-muted tabular-nums ml-3">{{ formatData(f.length, vueTorrentStore.useBinarySize) }}</span>
+                      </template>
+                    </v-list-item>
+                    <v-list-item v-if="preview.files.length > 100" density="compact">
+                      <v-list-item-title class="text-caption text-muted">…and {{ preview.files.length - 100 }} more files</v-list-item-title>
+                    </v-list-item>
+                  </v-list>
+                </v-expansion-panel-text>
+              </v-expansion-panel>
+            </v-expansion-panels>
 
             <v-textarea v-model="urls" :label="t('dialogs.add.links')" clearable>
               <template #prepend>
