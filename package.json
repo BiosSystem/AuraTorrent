@@ -75,7 +75,7 @@
     "lightningcss": "^1.33.0",
     "prettier": "3.9.10",
     "sass": "^1.108.2",
-    "timezone-mock": "^1.4.3",
+    "timezone-mock": "^1.4.4",
     "typescript": "~6.0.3",
     "unplugin-auto-import": "^21.0.0",
     "unplugin-fonts": "^2.1.0",
