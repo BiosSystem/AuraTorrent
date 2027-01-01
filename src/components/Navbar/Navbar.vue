@@ -128,8 +128,9 @@ function saveServer() {
     apiKey: formApiKey.value.trim() || undefined,
   }
 
-  if (editingId.value) {
-    servers.value = servers.value.map(s => (s.id === editingId.value ? entry : s))
+  const previous = servers.value.find(s => s.id === editingId.value)
+  if (previous) {
+    servers.value = servers.value.map(s => (s.id === previous.id ? entry : s))
     toast.success(`Updated "${label}"`)
   } else {
     servers.value = [...servers.value, entry]
@@ -138,6 +139,13 @@ function saveServer() {
 
   saveDaemons(servers.value)
   resetForm()
+
+  const connectionChanged = previous?.url !== entry.url || previous.clientType !== entry.clientType || previous.apiKey !== entry.apiKey
+  if (entry.id === activeServerId.value && connectionChanged) {
+    qbit.setBaseURL(entry.url)
+    qbit.setApiKey(entry.apiKey ?? '')
+    window.location.reload()
+  }
 }
 
 function removeServer(id: string) {

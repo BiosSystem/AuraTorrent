@@ -1,4 +1,6 @@
-export type ScheduleMode = 0 | 1 | 2 // 0: Normal, 1: Slow (Alt Speed), 2: Stop (Pause All)
+import { getActiveDaemonId } from './daemons'
+
+export type ScheduleMode = 0 | 1 | 2 // 0: Normal, 1: Slow (Alt Speed), 2: Stop (pause running torrents)
 
 export interface BandwidthScheduleState {
   enabled: boolean
@@ -7,6 +9,7 @@ export interface BandwidthScheduleState {
 
 export const BANDWIDTH_SCHEDULE_KEY = 'aura_bandwidth_schedule'
 export const BANDWIDTH_SCHEDULE_ENABLED_KEY = 'aura_bandwidth_schedule_enabled'
+export const BANDWIDTH_SCHEDULE_STOPPED_KEY = 'aura_bandwidth_schedule_stopped'
 
 export function createEmptyScheduleMatrix(): ScheduleMode[][] {
   return Array.from({ length: 7 }, () => Array<ScheduleMode>(24).fill(0))
@@ -45,6 +48,22 @@ export function saveBandwidthSchedule(matrix: ScheduleMode[][], enabled: boolean
   if (typeof window === 'undefined') return
   localStorage.setItem(BANDWIDTH_SCHEDULE_KEY, JSON.stringify(sanitizeScheduleMatrix(matrix)))
   localStorage.setItem(BANDWIDTH_SCHEDULE_ENABLED_KEY, String(enabled))
+}
+
+/** Hashes the scheduler stopped on the active server. Kept per server, so switching servers never mixes them. */
+export function loadStoppedHashes(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(`${BANDWIDTH_SCHEDULE_STOPPED_KEY}_${getActiveDaemonId()}`) ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter(hash => typeof hash === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveStoppedHashes(hashes: string[]): void {
+  const key = `${BANDWIDTH_SCHEDULE_STOPPED_KEY}_${getActiveDaemonId()}`
+  if (hashes.length) localStorage.setItem(key, JSON.stringify(hashes))
+  else localStorage.removeItem(key)
 }
 
 /**

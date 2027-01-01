@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBackendSync } from './BackendSync'
 
 const remote = new Map<string, string>()
+let readFails = false
 
 vi.mock('@/services/backend', () => ({
   backend: {
-    get: vi.fn((key: string) => Promise.resolve(remote.get(key) ?? null)),
+    get: vi.fn((key: string) => (readFails ? Promise.reject(new Error('HTTP 500')) : Promise.resolve(remote.get(key) ?? null))),
     set: vi.fn((key: string, value: string) => {
       remote.set(key, value)
       return Promise.resolve(true)
@@ -21,6 +22,7 @@ const useSettingsStore = defineStore('backendSyncSpec', {
 describe('useBackendSync', () => {
   beforeEach(() => {
     remote.clear()
+    readFails = false
     setActivePinia(createPinia())
   })
 
@@ -63,6 +65,13 @@ describe('useBackendSync', () => {
 
     expect(JSON.parse(remote.get('auratorrent_webuiSettings')!)).toEqual({ theme: 'dark', language: 'en' })
     expect(remote.has('vuetorrent_webuiSettings')).toBe(false)
+  })
+
+  it('leaves the saved settings alone when the read fails', async () => {
+    readFails = true
+
+    await expect(useBackendSync(useSettingsStore(), 'auratorrent_webuiSettings').loadState()).rejects.toThrow('HTTP 500')
+    expect(remote.size).toBe(0)
   })
 
   it('applies the whitelist to imported legacy data', async () => {

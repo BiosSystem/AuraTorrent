@@ -77,7 +77,9 @@ function readNetscape() {
   const cookies = []
   const lines = cookieString.value.split('\n')
 
-  for (const line of lines) {
+  for (const rawLine of lines) {
+    // Exporters mark HttpOnly cookies with a prefix that looks like a comment.
+    const line = rawLine.replace(/^#HttpOnly_/, '')
     if (!line || line.startsWith('#')) continue
 
     const parts = line.split('\t')
@@ -100,16 +102,19 @@ function readNetscape() {
 }
 
 function readHeader() {
-  return cookieString.value.split(';').map(cookie => {
-    const [name, value] = cookie.split('=')
-    return new Cookie({
-      domain: formData.domain,
-      path: formData.path,
-      name: name.trim(),
-      value: value.trim(),
-      expirationDate: formData.expirationDate,
+  return cookieString.value
+    .split(';')
+    .filter(cookie => cookie.trim())
+    .map(cookie => {
+      const [name, ...value] = cookie.split('=')
+      return new Cookie({
+        domain: formData.domain,
+        path: formData.path,
+        name: name.trim(),
+        value: value.join('=').trim(),
+        expirationDate: formData.expirationDate,
+      })
     })
-  })
 }
 
 async function submit() {

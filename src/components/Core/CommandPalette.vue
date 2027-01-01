@@ -38,7 +38,6 @@ import AddTorrentDialog from '@/components/Dialogs/AddTorrentDialog.vue'
 import BandwidthSchedulerDialog from '@/components/Dialogs/BandwidthSchedulerDialog.vue'
 import ThemeLabDialog from '@/components/Dialogs/ThemeLabDialog.vue'
 import { formatPercent } from '@/helpers'
-import qbit from '@/services/qbit'
 import { useAppStore, useDialogStore, useTorrentStore } from '@/stores'
 
 interface PaletteItem {
@@ -108,7 +107,7 @@ const staticCommands: PaletteItem[] = [
     category: 'Action',
     chipColor: 'warning',
     action: async () => {
-      await qbit.pauseTorrents(['all'])
+      await torrentStore.pauseAllTorrents()
       toast.info('Paused all torrents')
     },
   },
@@ -119,7 +118,7 @@ const staticCommands: PaletteItem[] = [
     category: 'Action',
     chipColor: 'success',
     action: async () => {
-      await qbit.resumeTorrents(['all'])
+      await torrentStore.resumeAllTorrents()
       toast.success('Resumed all torrents')
     },
   },

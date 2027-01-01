@@ -33,6 +33,10 @@ type Parameters = Record<string, any>
 type RetryableConfig = InternalAxiosRequestConfig & { retryCount?: number; noRetry?: boolean }
 type QbitRequestConfig = AxiosRequestConfig & { noRetry?: boolean }
 
+// Set by a username and password login. Without it the browser drops the session cookie of a server on another
+// origin. It stays off otherwise, because credentials break servers that answer with a wildcard CORS header.
+const COOKIE_LOGIN_KEY = 'auratorrent_cookie_login'
+
 export default class QBitProvider implements IProvider {
   private static _instance: QBitProvider
   private axios: AxiosInstance
@@ -43,6 +47,7 @@ export default class QBitProvider implements IProvider {
     this.axios = axios.create({
       baseURL: savedURL || 'api/v2',
       timeout: 15000,
+      withCredentials: !savedApiKey && typeof window !== 'undefined' && localStorage.getItem(COOKIE_LOGIN_KEY) === 'true',
     })
 
     this.axios.defaults.headers.post['Content-Type'] = 'application/x-www-form-urlencoded'
@@ -103,6 +108,8 @@ export default class QBitProvider implements IProvider {
 
   public setApiKey(apiKey: string, persist: boolean = false) {
     const trimmed = apiKey.trim()
+    this.axios.defaults.withCredentials = false
+    if (typeof window !== 'undefined') localStorage.removeItem(COOKIE_LOGIN_KEY)
     if (trimmed) {
       this.axios.defaults.headers.common.Authorization = `Bearer ${trimmed}`
       if (typeof window !== 'undefined') {
@@ -217,6 +224,8 @@ export default class QBitProvider implements IProvider {
   /// AuthController ///
 
   async login(params: LoginPayload): Promise<AxiosResponse<string, string>> {
+    this.axios.defaults.withCredentials = true
+    if (typeof window !== 'undefined') localStorage.setItem(COOKIE_LOGIN_KEY, 'true')
     return this.post('/auth/login', params, { validateStatus: () => true })
   }
 

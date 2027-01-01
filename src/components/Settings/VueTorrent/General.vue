@@ -127,7 +127,7 @@ function registerMagnetHandler() {
     return
   }
 
-  const templateUrl = location.href.replace('/settings', '/magnet/%s')
+  const templateUrl = `${location.origin}${location.pathname}#/magnet/%s`
   navigator.registerProtocolHandler('magnet', templateUrl)
   toast.success(t('toast.magnet_handler.registered'))
 }

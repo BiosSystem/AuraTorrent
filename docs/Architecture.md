@@ -12,7 +12,7 @@ AuraTorrent is built on a modern, reactive frontend stack designed for speed, lo
 ## Core Modules & Engines
 
 1. **ThemeLab (`src/helpers/auraTheme.ts`)**: Sanitizes, applies, imports/exports, and persists CSS variables in `localStorage` (`aura_custom_theme`), hydrated automatically on startup in `src/App.vue`.
-2. **Bandwidth Scheduler (`src/helpers/bandwidthScheduler.ts`)**: Evaluates the 7×24 Mon–Sun matrix every 60 seconds when enabled and authenticated, toggling Alternative Speed Limits or pausing/resuming torrents.
+2. **Bandwidth Scheduler (`src/helpers/bandwidthScheduler.ts` + `src/composables/BandwidthScheduler.ts`)**: Evaluates the 7×24 Mon–Sun matrix every 60 seconds when enabled and authenticated, toggling Alternative Speed Limits or stopping the running torrents and later resuming the same ones.
 3. **Multi-Client Seedbox & VPS Adapter (`src/helpers/daemons.ts` + `src/services/qbit/MultiClientAdapter.ts`)**: Persists custom server endpoints (`auratorrent_daemons`), supports qBittorrent 5.2+ session-scoped `Authorization: Bearer` API keys, and translates Transmission RPC, Deluge Web JSON-RPC, and Flood/rTorrent REST (including maindata, actions, files, trackers, properties, and peers) into AuraTorrent's `IProvider` contract.
 4. **Global Command Palette (`src/components/Core/CommandPalette.vue`)**: Indexes live torrents, quick actions, and Settings deep-links behind `Cmd/Ctrl+K`.
 5. **Easy Mode Smart Summary Engine (`src/helpers/smartSummary.ts` + `EasyDashboard.vue`)**: Pure, zero-dependency reactive summary layer computing natural-language status headlines, top downloader/uploader, soonest ETA, recent completions, and health anomalies in a CSS Container-Query Bento Grid.

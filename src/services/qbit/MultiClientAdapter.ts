@@ -8,10 +8,10 @@ import type { AddTorrentPayload, LoginPayload } from '@/types/qbit/payloads'
 import type { MaindataResponse, TorrentPeersResponse } from '@/types/qbit/responses'
 
 function mapTransmissionState(status: number, error: number): TorrentState {
-  if (error > 0) return TorrentState.ERROR
   switch (status) {
     case 0:
-      return TorrentState.STOPPED_DL
+      // Only a local error (3) stops a torrent. Tracker warnings (1) and errors (2) leave it running.
+      return error === 3 ? TorrentState.ERROR : TorrentState.STOPPED_DL
     case 1:
     case 2:
       return TorrentState.CHECKING_DL
@@ -48,10 +48,11 @@ function mapDelugeState(state: string): TorrentState {
 }
 
 function mapFloodState(statuses: string[]): TorrentState {
-  if (statuses.includes('error')) return TorrentState.ERROR
   if (statuses.includes('checking')) return TorrentState.CHECKING_DL
   if (statuses.includes('downloading')) return TorrentState.DOWNLOADING
   if (statuses.includes('seeding')) return TorrentState.UPLOADING
+  // After the running states: Flood adds 'error' next to them while the torrent keeps running.
+  if (statuses.includes('error')) return TorrentState.ERROR
   if (statuses.includes('stopped') || statuses.includes('inactive')) return TorrentState.STOPPED_DL
   return TorrentState.UNKNOWN
 }
@@ -205,6 +206,12 @@ function encodeBasicAuth(username: string, password: string): string {
   return `Basic ${btoa(bin)}`
 }
 
+async function encodeFile(file: File): Promise<string> {
+  let bin = ''
+  for (const b of new Uint8Array(await file.arrayBuffer())) bin += String.fromCharCode(b)
+  return btoa(bin)
+}
+
 export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
   const clientHttp: AxiosInstance = axios.create({ timeout: 15000, withCredentials: true })
   let transmissionSessionId = ''
@@ -237,7 +244,11 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
     if (resp.status < 200 || resp.status >= 300) {
       throw new Error(`Transmission RPC failed (${resp.status})`)
     }
-    return resp.data?.arguments ?? {}
+    // Transmission reports a failed command with HTTP 200 and the reason in "result".
+    if (resp.data?.result !== 'success') {
+      throw new Error(`Transmission: ${resp.data?.result ?? 'unexpected reply'}`)
+    }
+    return resp.data.arguments ?? {}
   }
 
   async function delugeRpc(method: string, params: unknown[] = []) {
@@ -590,10 +601,7 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
           await transmissionRpc('torrent-add', { filename: u, 'download-dir': params?.savepath, paused: Boolean(params?.paused) })
         }
         for (const file of torrents ?? []) {
-          const buf = new Uint8Array(await file.arrayBuffer())
-          let bin = ''
-          for (const b of buf) bin += String.fromCharCode(b)
-          await transmissionRpc('torrent-add', { metainfo: btoa(bin), 'download-dir': params?.savepath, paused: Boolean(params?.paused) })
+          await transmissionRpc('torrent-add', { metainfo: await encodeFile(file), 'download-dir': params?.savepath, paused: Boolean(params?.paused) })
         }
         return
       }
@@ -605,6 +613,9 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
         for (const u of urlList) {
           await delugeRpc('core.add_torrent_magnet', [u, opts])
         }
+        for (const file of torrents ?? []) {
+          await delugeRpc('core.add_torrent_file', [file.name, await encodeFile(file), opts])
+        }
         return
       }
 
@@ -612,6 +623,13 @@ export function createMultiClientProvider(qbitBase: QBitProvider): IProvider {
       if (urlList.length > 0) {
         await floodRequest('post', '/torrents/add-urls', {
           urls: urlList,
+          destination: params?.savepath,
+          start: !params?.paused,
+        })
+      }
+      if (torrents?.length) {
+        await floodRequest('post', '/torrents/add-files', {
+          files: await Promise.all(torrents.map(encodeFile)),
           destination: params?.savepath,
           start: !params?.paused,
         })

@@ -127,8 +127,13 @@ export function getDomainBody(string: string): string {
   return ''
 }
 
+// The URL pattern takes quadratic time, so only the start of a long text is searched for links.
+const MAX_LINKIFIED_LENGTH = 2000
+
 export function splitByUrl(data: string) {
-  const splitted = data.split(getUrlRegExp())
+  // Cut before the last word that starts within the limit, so no link is cut in half.
+  const end = data.length > MAX_LINKIFIED_LENGTH ? data.slice(0, MAX_LINKIFIED_LENGTH).search(/\S*$/) : data.length
+  const splitted = data.slice(0, end).split(getUrlRegExp())
   const result = []
 
   for (let i = 0; i < splitted.length; i++) {
@@ -154,6 +159,8 @@ export function splitByUrl(data: string) {
     i += 3
   }
 
+  result.push({ raw: data.slice(end), isUrl: false })
+
   return result.filter(part => part.raw && part.raw != '')
 }
 
@@ -170,14 +177,7 @@ export function codeToFlag(code: string) {
   const magicNumber = 0x1f1a5
 
   code = code.toUpperCase()
-  const codePoints = [...code].map(c => magicNumber + c.charCodeAt(0))
-  const char = String.fromCodePoint(...codePoints)
-  const url = 'https://cdn.jsdelivr.net/npm/twemoji/2/svg/' + `${codePoints[0].toString(16)}-${codePoints[1].toString(16)}.svg`
-
-  return {
-    char,
-    url,
-  }
+  return String.fromCodePoint(...[...code].map(c => magicNumber + c.charCodeAt(0)))
 }
 
 export function normalize(data: string | undefined) {

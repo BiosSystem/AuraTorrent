@@ -1,9 +1,4 @@
 /**
- * Check if user is on Windows
- */
-export const isWindows = window.navigator.userAgent.toLowerCase().includes('windows')
-
-/**
  * Check if user is on MAC
  */
 export const isMac = window.navigator.userAgent.toLowerCase().includes('mac')

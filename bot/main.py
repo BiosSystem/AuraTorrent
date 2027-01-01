@@ -69,6 +69,10 @@ if os.path.exists(ALLOWED_USERS_FILE):
     except OSError as e:
         logger.warning(f"Could not read {ALLOWED_USERS_FILE}: {e}")
 
+# An owner set only through OWNER_ID may use every command and gets the notifications too.
+if OWNER_ID and OWNER_ID not in ALLOWED_USERS:
+    ALLOWED_USERS.append(OWNER_ID)
+
 QBITTORRENT_URL = os.getenv("QBITTORRENT_URL", "http://localhost:8080")
 QBITTORRENT_USER = os.getenv("QBITTORRENT_USER", "admin")
 QBITTORRENT_PASS = os.getenv("QBITTORRENT_PASS", "adminadmin")
@@ -76,9 +80,8 @@ QBITTORRENT_API_KEY = os.getenv("QBITTORRENT_API_KEY", "").strip()
 POLL_INTERVAL = int(os.getenv("POLL_INTERVAL", "10"))
 
 # Per-user command rate limit: at most RATE_LIMIT_MAX commands per
-# RATE_LIMIT_WINDOW seconds. Applies to allowed and rejected users alike, so a
-# compromised or misbehaving client cannot hammer the qBittorrent API or spam
-# unauthorized-access log lines.
+# RATE_LIMIT_WINDOW seconds, so a compromised or misbehaving client cannot hammer
+# the qBittorrent API. Users who are not allowed never get as far as the API.
 RATE_LIMIT_MAX = int(os.getenv("RATE_LIMIT_MAX", "5"))
 RATE_LIMIT_WINDOW = int(os.getenv("RATE_LIMIT_WINDOW", "10"))
 # Minimum seconds between repeated "unauthorized access" alerts sent to the
@@ -243,7 +246,10 @@ class QBittorrentClient:
             headers = {}
             if QBITTORRENT_API_KEY:
                 headers["Authorization"] = f"Bearer {QBITTORRENT_API_KEY}"
-            self._session = aiohttp.ClientSession(timeout=self._timeout, headers=headers)
+            # The default jar drops cookies from IP addresses, and with them the login session.
+            self._session = aiohttp.ClientSession(
+                timeout=self._timeout, headers=headers, cookie_jar=aiohttp.CookieJar(unsafe=True)
+            )
         return self._session
 
     @retry(
@@ -470,8 +476,9 @@ async def cmd_list(message: Message):
 
 
 def is_safe_torrent_url(url: str) -> bool:
+    # qBittorrent reads every line as a separate source, so only one link may pass.
     lower = url.strip().lower()
-    return lower.startswith(("magnet:", "http://", "https://"))
+    return len(lower.split()) == 1 and lower.startswith(("magnet:", "http://", "https://"))
 
 
 @dp.message(Command("add"))
@@ -483,10 +490,23 @@ async def cmd_add(message: Message):
         return
     target_url = parts[1].strip()
     if not is_safe_torrent_url(target_url):
-        await message.reply("⛔ Only magnet:, http://, or https:// URLs are allowed.")
+        await message.reply("⛔ Send one magnet:, http://, or https:// link without spaces.")
         return
     ok = await qbit.add_torrent(target_url)
     await message.reply("✅ Torrent added." if ok else "❌ Failed to add torrent.")
+
+
+async def resolve_hash(message: Message, given: str) -> Optional[str]:
+    """Return the full hash for the start of one, or reply with the reason and return None."""
+    torrents = await qbit.get_torrents()
+    if torrents is None:
+        await message.reply("🔴 Cannot connect to qBittorrent API.")
+        return None
+    matches = [t["hash"] for t in torrents if t["hash"].lower().startswith(given.lower())]
+    if len(matches) == 1:
+        return matches[0]
+    await message.reply("❌ More than one torrent matches, send a longer hash." if matches else "❌ No torrent matches this hash. See /list.")
+    return None
 
 
 @dp.message(Command("pause"))
@@ -496,7 +516,11 @@ async def cmd_pause(message: Message):
     if len(parts) < 2:
         await message.reply("Usage: /pause <hash|all>")
         return
-    ok = await qbit.pause_torrents(parts[1].strip())
+    target = parts[1].strip()
+    hashes = "all" if target.lower() == "all" else await resolve_hash(message, target)
+    if hashes is None:
+        return
+    ok = await qbit.pause_torrents(hashes)
     await message.reply("⏸️ Torrent(s) paused." if ok else "❌ Failed to pause torrent(s).")
 
 
@@ -507,7 +531,11 @@ async def cmd_resume(message: Message):
     if len(parts) < 2:
         await message.reply("Usage: /resume <hash|all>")
         return
-    ok = await qbit.resume_torrents(parts[1].strip())
+    target = parts[1].strip()
+    hashes = "all" if target.lower() == "all" else await resolve_hash(message, target)
+    if hashes is None:
+        return
+    ok = await qbit.resume_torrents(hashes)
     await message.reply("▶️ Torrent(s) resumed." if ok else "❌ Failed to resume torrent(s).")
 
 
@@ -518,7 +546,10 @@ async def cmd_delete(message: Message):
     if len(parts) < 2:
         await message.reply("Usage: /delete <hash>")
         return
-    ok = await qbit.delete_torrents(parts[1].strip(), delete_files=False)
+    torrent_hash = await resolve_hash(message, parts[1].strip())
+    if torrent_hash is None:
+        return
+    ok = await qbit.delete_torrents(torrent_hash, delete_files=False)
     await message.reply("🗑️ Torrent removed." if ok else "❌ Failed to remove torrent.")
 
 
@@ -548,17 +579,12 @@ async def cmd_status(message: Message):
 async def cmd_add_user(message: Message):
     """Owner command to add new users dynamically.
 
-    Deliberately not gated by is_allowed(): when ALLOWED_USERS is empty and no
-    OWNER_ID is set, owner_id() returns None and this becomes the bootstrap
-    command that registers the first user. Once an owner exists, only that
-    owner may use it. Still rate-limited to slow down id-guessing during the
-    open bootstrap window.
+    Gated by owner_id() instead of is_allowed(). Without an owner nobody may use it.
     """
     if is_rate_limited(message.from_user.id):
         return
 
-    owner = owner_id()
-    if owner is not None and message.from_user.id != owner:
+    if message.from_user.id != owner_id():
         logger.warning(f"Rejected /add_user from non-owner user {message.from_user.id}.")
         await _alert_owner_unauthorized(message)
         await message.reply("⛔ Only the primary owner can add users.")
@@ -577,6 +603,8 @@ async def cmd_add_user(message: Message):
                 f.write(f"{new_user}\n")
         except OSError as e:
             logger.error(f"Error saving to {ALLOWED_USERS_FILE}: {e}")
+            await message.reply(f"⚠️ Added user ID: {new_user} until the bot restarts. The list could not be saved, see the log.")
+            return
         await message.reply(f"✅ Added user ID: {new_user} (persisted)")
     else:
         await message.reply(f"User {new_user} is already allowed.")
@@ -673,6 +701,8 @@ async def cmd_list_rules(message: Message):
 
 async def main() -> None:
     global bot
+    if owner_id() is None:
+        raise SystemExit("Set OWNER_ID or ALLOWED_USERS in bot/.env. Without an owner the bot does not start.")
     logger.info("Starting AuraBot...")
     bot = Bot(token=BOT_TOKEN)
     # Start polling qBittorrent in the background

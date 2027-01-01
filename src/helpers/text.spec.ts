@@ -116,6 +116,15 @@ describe('helpers/text/getDomainBody', () => {
 })
 
 describe('helpers/text/splitByUrl', () => {
+  test('links only the start of a long text and keeps the rest as it is', () => {
+    const text = `https://example.com ${'word '.repeat(396)}https://cut.example.com/path ${'a.'.repeat(100_000)}`
+    const start = performance.now()
+    const parts = splitByUrl(text)
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(parts.filter(part => part.isUrl).map(part => part.raw)).toEqual(['https://example.com'])
+    expect(parts.map(part => part.raw).join('')).toBe(text)
+  })
+
   test('match URL with protocol', () => {
     expect(splitByUrl('Description available at http://www.example.com')).toEqual([
       { raw: 'Description available at ', isUrl: false },
@@ -280,23 +289,12 @@ describe('helpers/text/isValidUri', () => {
 })
 
 test('helpers/text/codeToFlag', () => {
-  expect(codeToFlag('us').char).toBe('🇺🇸')
-  expect(codeToFlag('us').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1fa-1f1f8.svg')
-
-  expect(codeToFlag('gb').char).toBe('🇬🇧')
-  expect(codeToFlag('gb').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1ec-1f1e7.svg')
-
-  expect(codeToFlag('de').char).toBe('🇩🇪')
-  expect(codeToFlag('de').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1e9-1f1ea.svg')
-
-  expect(codeToFlag('fr').char).toBe('🇫🇷')
-  expect(codeToFlag('fr').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1eb-1f1f7.svg')
-
-  expect(codeToFlag('es').char).toBe('🇪🇸')
-  expect(codeToFlag('es').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1ea-1f1f8.svg')
-
-  expect(codeToFlag('it').char).toBe('🇮🇹')
-  expect(codeToFlag('it').url).toBe('https://cdn.jsdelivr.net/npm/twemoji/2/svg/1f1ee-1f1f9.svg')
+  expect(codeToFlag('us')).toBe('🇺🇸')
+  expect(codeToFlag('gb')).toBe('🇬🇧')
+  expect(codeToFlag('de')).toBe('🇩🇪')
+  expect(codeToFlag('fr')).toBe('🇫🇷')
+  expect(codeToFlag('es')).toBe('🇪🇸')
+  expect(codeToFlag('it')).toBe('🇮🇹')
 })
 
 describe('helpers/text/normalize', () => {
