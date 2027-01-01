@@ -69,6 +69,10 @@ if os.path.exists(ALLOWED_USERS_FILE):
     except OSError as e:
         logger.warning(f"Could not read {ALLOWED_USERS_FILE}: {e}")
 
+# An owner set only through OWNER_ID may use every command and gets the notifications too.
+if OWNER_ID and OWNER_ID not in ALLOWED_USERS:
+    ALLOWED_USERS.append(OWNER_ID)
+
 QBITTORRENT_URL = os.getenv("QBITTORRENT_URL", "http://localhost:8080")
 QBITTORRENT_USER = os.getenv("QBITTORRENT_USER", "admin")
 QBITTORRENT_PASS = os.getenv("QBITTORRENT_PASS", "adminadmin")
@@ -575,8 +579,7 @@ async def cmd_status(message: Message):
 async def cmd_add_user(message: Message):
     """Owner command to add new users dynamically.
 
-    Not gated by is_allowed(), so that an owner set only through OWNER_ID can add
-    the first user. Without an owner nobody may use it.
+    Gated by owner_id() instead of is_allowed(). Without an owner nobody may use it.
     """
     if is_rate_limited(message.from_user.id):
         return

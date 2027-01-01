@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Changed for existing installations
-- **The Telegram bot does not start without an owner (`bot/main.py`):** Set `OWNER_ID` or `ALLOWED_USERS` in `bot/.env`. A bot whose users were saved with `/add_user` keeps working.
+- **The Telegram bot does not start without an owner (`bot/main.py`):** Set `OWNER_ID` or `ALLOWED_USERS` in `bot/.env`. `OWNER_ID` alone is enough: the owner may now use every command and gets the notifications without being in `ALLOWED_USERS`. A bot whose users were saved with `/add_user` keeps working.
 - **Bandwidth Scheduler:** A Stop hour stops only the torrents that are running, and only those are resumed afterwards. Torrents you paused yourself stay paused. Switching the schedule off also resumes what it had stopped. If you update during a Stop hour, resume the torrents by hand once.
 - **Telegram bot:** `/delete all` is refused. `/pause all` and `/resume all` work as before.
 
@@ -16,6 +16,7 @@
 - **Scheduler:** Torrents it stopped are resumed after a page reload too.
 - **Deluge and Flood:** `.torrent` files were dropped without a message. They are now sent to the server.
 - **Transmission:** A command that Transmission refuses is shown as a failure instead of a success.
+- **Transmission and Flood:** A torrent that keeps running despite a tracker problem is shown as downloading or seeding instead of as an error, so a Stop hour stops it too.
 - **Remote qBittorrent:** The login cookie is now sent to a server on another address. This applies only after a username and password login, so API key setups are unchanged. The server must send `Access-Control-Allow-Credentials: true`.
 - **Server Manager:** A new address, key or client type for the server in use takes effect at once.
 - **Magnet links:** Tracker addresses with `&` and names with `%` stay intact. Registering the handler works from every settings tab; if magnets open the dashboard without the Add dialog, register it once more.

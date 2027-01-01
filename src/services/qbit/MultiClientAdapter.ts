@@ -8,10 +8,10 @@ import type { AddTorrentPayload, LoginPayload } from '@/types/qbit/payloads'
 import type { MaindataResponse, TorrentPeersResponse } from '@/types/qbit/responses'
 
 function mapTransmissionState(status: number, error: number): TorrentState {
-  if (error > 0) return TorrentState.ERROR
   switch (status) {
     case 0:
-      return TorrentState.STOPPED_DL
+      // Only a local error (3) stops a torrent. Tracker warnings (1) and errors (2) leave it running.
+      return error === 3 ? TorrentState.ERROR : TorrentState.STOPPED_DL
     case 1:
     case 2:
       return TorrentState.CHECKING_DL
@@ -48,10 +48,11 @@ function mapDelugeState(state: string): TorrentState {
 }
 
 function mapFloodState(statuses: string[]): TorrentState {
-  if (statuses.includes('error')) return TorrentState.ERROR
   if (statuses.includes('checking')) return TorrentState.CHECKING_DL
   if (statuses.includes('downloading')) return TorrentState.DOWNLOADING
   if (statuses.includes('seeding')) return TorrentState.UPLOADING
+  // After the running states: Flood adds 'error' next to them while the torrent keeps running.
+  if (statuses.includes('error')) return TorrentState.ERROR
   if (statuses.includes('stopped') || statuses.includes('inactive')) return TorrentState.STOPPED_DL
   return TorrentState.UNKNOWN
 }

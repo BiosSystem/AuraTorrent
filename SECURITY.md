@@ -93,7 +93,7 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
 * **Vulnerability & Threat Vector**:
   The AuraTorrent Telegram bot allows remote monitoring and management of the qBittorrent daemon. If command handlers are left unguarded, any Telegram user who discovers the bot's username can query seedbox statistics, trigger actions, or register themselves as users.
 * **Remediation**:
-  Implemented an access control verification routine (`is_allowed()`) that checks user IDs against the `ALLOWED_USERS` list and the users the owner added. An empty list lets nobody in. `/add_user` is restricted to the primary owner (`OWNER_ID`, or the first entry of `ALLOWED_USERS`), and the bot does not start without an owner.
+  Implemented an access control verification routine (`is_allowed()`) that checks user IDs against the `ALLOWED_USERS` list, which also holds the owner and the users the owner added. An empty list lets nobody in. `/add_user` is restricted to the primary owner (`OWNER_ID`, or the first entry of `ALLOWED_USERS`), and the bot does not start without an owner.
 * **Code Implementation**:
   ```python
   def is_allowed(user_id: int) -> bool:

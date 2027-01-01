@@ -1,5 +1,6 @@
 import asyncio
 import os
+import subprocess
 import sys
 from types import SimpleNamespace
 
@@ -26,6 +27,12 @@ def test_is_allowed_rejects_unlisted_user():
 def test_is_allowed_denies_when_list_empty():
     bot.ALLOWED_USERS = []
     assert bot.is_allowed(111) is False
+
+
+def test_owner_set_only_by_owner_id_is_allowed(tmp_path):
+    env = {**os.environ, "OWNER_ID": "42", "ALLOWED_USERS": "", "ALLOWED_USERS_FILE": str(tmp_path / "users.txt")}
+    code = "import main as bot; assert bot.is_allowed(42) and not bot.is_allowed(43)"
+    subprocess.run([sys.executable, "-c", code], cwd=os.path.dirname(bot.__file__), env=env, check=True)
 
 
 def test_owner_id_prefers_explicit_env():
