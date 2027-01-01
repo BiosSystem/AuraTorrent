@@ -10,7 +10,6 @@ import { TorrentState } from '@/constants/vuetorrent'
 import { formatData, formatDuration, formatPercent, formatSpeed } from '@/helpers'
 import { buildSmartSummary } from '@/helpers/smartSummary'
 import dayjs from '@/plugins/dayjs'
-import qbit from '@/services/qbit'
 import { useAppStore, useDashboardStore, useDialogStore, useMaindataStore, useTorrentStore, useVueTorrentStore } from '@/stores'
 import type { Torrent } from '@/types/vuetorrent'
 
@@ -68,16 +67,16 @@ async function toggleAltSpeed() {
 
 async function pauseOrResumeAll() {
   if (summary.value.counts.downloading > 0) {
-    await qbit.pauseTorrents(['all'])
+    await torrentStore.pauseAllTorrents()
     toast.info('Paused all torrents')
   } else {
-    await qbit.resumeTorrents(['all'])
+    await torrentStore.resumeAllTorrents()
     toast.success('Resumed all torrents')
   }
 }
 
 async function pauseSingle(torrent: Torrent) {
-  await qbit.pauseTorrents([torrent.hash])
+  await torrentStore.pauseTorrents([torrent.hash])
   toast.info(`Paused ${torrent.name}`)
 }
 

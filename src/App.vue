@@ -11,13 +11,11 @@ import MobileBottomBar from './components/Navbar/MobileBottomBar.vue'
 import Navbar from './components/Navbar/Navbar.vue'
 import Sidebar from './components/Navbar/Sidebar.vue'
 import SpeedTicker from './components/SpeedTicker.vue'
-import { useBackendSync, useI18nUtils } from './composables'
+import { useBackendSync, useBandwidthScheduler, useI18nUtils } from './composables'
 import { TitleOptions } from './constants/vuetorrent'
 import { formatPercent, formatSpeed } from './helpers'
 import { applyAuraTheme, loadAuraTheme } from './helpers/auraTheme'
-import { getScheduledMode, loadBandwidthSchedule, type ScheduleMode } from './helpers/bandwidthScheduler'
 import { backend } from './services/backend'
-import qbit from './services/qbit'
 import {
   useAddTorrentStore,
   useAppStore,
@@ -48,10 +46,10 @@ const { routerDomKey } = storeToRefs(useGlobalStore())
 const vuetorrentStore = useVueTorrentStore()
 const { language, uiTitleCustom, uiTitleType, useBitSpeed } = storeToRefs(vuetorrentStore)
 
+const bandwidthScheduler = useBandwidthScheduler()
+
 const showBiosHud = ref(false)
 let biosKeyBuffer = ''
-let lastAppliedScheduleMode: ScheduleMode | null = null
-let schedulerPausedTorrents = false
 
 function handleBiosKeydown(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null
@@ -67,47 +65,12 @@ function handleBiosKeydown(e: KeyboardEvent) {
   }
 }
 
-async function evaluateBandwidthSchedule() {
-  if (!appStore.isAuthenticated || !serverState.value) return
-  const { enabled, matrix } = loadBandwidthSchedule()
-  if (!enabled) {
-    lastAppliedScheduleMode = null
-    return
-  }
-
-  const targetMode = getScheduledMode(matrix)
-  if (targetMode === lastAppliedScheduleMode) return
-
-  const isAltSpeedOn = Boolean(serverState.value?.use_alt_speed_limits)
-  try {
-    if (targetMode === 0) {
-      if (isAltSpeedOn) await appStore.toggleAlternativeMode()
-      if (schedulerPausedTorrents) {
-        await qbit.resumeTorrents(['all'])
-        schedulerPausedTorrents = false
-      }
-    } else if (targetMode === 1) {
-      if (!isAltSpeedOn) await appStore.toggleAlternativeMode()
-      if (schedulerPausedTorrents) {
-        await qbit.resumeTorrents(['all'])
-        schedulerPausedTorrents = false
-      }
-    } else if (targetMode === 2) {
-      await qbit.pauseTorrents(['all'])
-      schedulerPausedTorrents = true
-    }
-    lastAppliedScheduleMode = targetMode
-  } catch (err) {
-    console.error('Bandwidth scheduler failed to apply mode:', err)
-  }
-}
-
 function handleScheduleUpdated() {
-  lastAppliedScheduleMode = null
-  void evaluateBandwidthSchedule()
+  bandwidthScheduler.reset()
+  void bandwidthScheduler.evaluate()
 }
 
-const { resume: startScheduler, pause: stopScheduler } = useIntervalFn(() => void evaluateBandwidthSchedule(), 60_000, {
+const { resume: startScheduler, pause: stopScheduler } = useIntervalFn(() => void bandwidthScheduler.evaluate(), 60_000, {
   immediate: false,
 })
 
@@ -196,20 +159,20 @@ watch(
     if (isAuthenticated) {
       maindataStore.forceMaindataSync()
       startScheduler()
-      void evaluateBandwidthSchedule()
+      void bandwidthScheduler.evaluate()
       await preferencesStore.fetchPreferences()
       await logStore.cleanAndFetchLogs()
 
       void backend.ping().then(async ok => {
         if (ok) {
-          await Promise.allSettled(backendSyncObjects.map(obj => obj.loadState()))
-          backendSyncObjects.forEach(obj => obj.registerWatcher())
+          // No watcher after a failed read, or the next change would overwrite the saved settings.
+          await Promise.allSettled(backendSyncObjects.map(obj => obj.loadState().then(obj.registerWatcher)))
         }
       })
     } else {
       maindataStore.stopMaindataSync()
       stopScheduler()
-      lastAppliedScheduleMode = null
+      bandwidthScheduler.reset()
       backendSyncObjects.forEach(obj => obj.cancelWatcher())
     }
   },

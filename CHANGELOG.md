@@ -1,3 +1,35 @@
+## [Unreleased]
+
+### Changed for existing installations
+- **The Telegram bot does not start without an owner (`bot/main.py`):** Set `OWNER_ID` or `ALLOWED_USERS` in `bot/.env`. A bot whose users were saved with `/add_user` keeps working.
+- **Bandwidth Scheduler:** A Stop hour stops only the torrents that are running, and only those are resumed afterwards. Torrents you paused yourself stay paused. Switching the schedule off also resumes what it had stopped. If you update during a Stop hour, resume the torrents by hand once.
+- **Telegram bot:** `/delete all` is refused. `/pause all` and `/resume all` work as before.
+
+### Security
+- The Telegram bot can no longer be claimed by someone else when no owner is set, and it says so when an added user could not be saved. `/add` accepts one link only.
+- A very long torrent comment no longer freezes the tab. Links are made clickable in its first 2,000 characters.
+- The release workflow pins every action to a commit SHA, gives write access only to the jobs that publish, and runs lint, unit tests and `npm audit` before anything is built or published. The Discord message is sent with `curl` instead of a third-party action.
+- CodeQL now runs on pull requests that change files under `src/`.
+
+### Fixed
+- **Pause and resume on qBittorrent 5:** Easy Mode, the command palette and the scheduler called addresses that qBittorrent 5 removed, so nothing stopped.
+- **Scheduler:** Torrents it stopped are resumed after a page reload too.
+- **Deluge and Flood:** `.torrent` files were dropped without a message. They are now sent to the server.
+- **Transmission:** A command that Transmission refuses is shown as a failure instead of a success.
+- **Remote qBittorrent:** The login cookie is now sent to a server on another address. This applies only after a username and password login, so API key setups are unchanged. The server must send `Access-Control-Allow-Credentials: true`.
+- **Server Manager:** A new address, key or client type for the server in use takes effect at once.
+- **Magnet links:** Tracker addresses with `&` and names with `%` stay intact. Registering the handler works from every settings tab; if magnets open the dashboard without the Add dialog, register it once more.
+- **Settings backend:** A failed read no longer replaces the saved settings with defaults.
+- **Cookie import:** HttpOnly cookies are imported, and values keep their `=` signs.
+- **Telegram bot:** Login works when qBittorrent is addressed by IP. `/pause`, `/resume` and `/delete` accept the short hashes shown by `/list` and say when none or several match.
+
+### Removed
+- Flag pictures from an outside server in the Peers tab. Windows now shows the country letters there.
+
+### Documentation
+- `README.md` and `SECURITY.md` describe outside requests, connection rules, pinned actions and the bot's limits as they are.
+- Added `docs/FEATURE_CHECKS.md`, a list of what is tested and what is not.
+
 ## [3.0.0] - 2026-12-27
 
 ### Added

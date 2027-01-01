@@ -93,15 +93,17 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
 * **Vulnerability & Threat Vector**:
   The AuraTorrent Telegram bot allows remote monitoring and management of the qBittorrent daemon. If command handlers are left unguarded, any Telegram user who discovers the bot's username can query seedbox statistics, trigger actions, or register themselves as users.
 * **Remediation**:
-  Implemented an access control verification routine (`is_allowed()`) that checks user IDs against a strict whitelist defined in the `ALLOWED_USERS` environment variable. All command handlers are wrapped in this verification check. Additionally, administrative commands such as `/add_user` are restricted exclusively to the primary owner (`ALLOWED_USERS[0]`), preventing unauthorized users from registering other accounts.
+  Implemented an access control verification routine (`is_allowed()`) that checks user IDs against the `ALLOWED_USERS` list and the users the owner added. An empty list lets nobody in. `/add_user` is restricted to the primary owner (`OWNER_ID`, or the first entry of `ALLOWED_USERS`), and the bot does not start without an owner.
 * **Code Implementation**:
   ```python
   def is_allowed(user_id: int) -> bool:
-      return not ALLOWED_USERS or user_id in ALLOWED_USERS
+      if not ALLOWED_USERS:
+          return False
+      return user_id in ALLOWED_USERS
 
   @dp.message(Command("add_user"))
   async def cmd_add_user(message: Message):
-      if len(ALLOWED_USERS) > 0 and message.from_user.id != ALLOWED_USERS[0]:
+      if message.from_user.id != owner_id():
           await message.reply("⛔ Only the primary owner can add users.")
           return
       # ... add user logic
@@ -119,23 +121,23 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
 * **Vulnerability & Threat Vector**:
   The published container image served the built assets with nginx's bare defaults: no `Content-Security-Policy`, no `X-Frame-Options`, no `X-Content-Type-Options`. A stored or reflected XSS anywhere in the SPA (torrent names, tracker URLs, RSS content) had no browser-side containment, and the WebUI could be framed by a third-party origin for clickjacking.
 * **Remediation**:
-  Added a dedicated `nginx.conf` served by the container's `serve` stage, restricting script and connection origins to `'self'`, disabling framing from other origins, and setting `X-Content-Type-Options: nosniff` and a restrictive `Permissions-Policy`. `worker-src` and `manifest-src` are explicitly allowed for `'self'` so the PWA service worker and manifest keep working under the policy.
+  Added a dedicated `nginx.conf` served by the container's `serve` stage, restricting script origins to `'self'`, disabling framing from other origins, and setting `X-Content-Type-Options: nosniff` and a restrictive `Permissions-Policy`. `worker-src` and `manifest-src` are explicitly allowed for `'self'` so the PWA service worker and manifest keep working under the policy.
 * **Deployment Note**:
-  If `VITE_QBITTORRENT_TARGET` points at a different origin than the one serving the UI, `connect-src` in `nginx.conf` must be widened to include it, or requests will be blocked by the browser.
+  Since v2.9.0 `connect-src` allows any `http:` or `https:` host, because users add their own remote servers in the app. If you only use one server, narrow `connect-src` in `nginx.conf` to its address.
 
 ### 7. Telegram Bot Rate Limiting and Unauthorized Access Alerting (v1.7.0)
 * **Target File**: `bot/main.py`
 * **Vulnerability & Threat Vector**:
   Command handlers had no rate limit. A user with a valid Telegram account, allowed or not, could send commands in a tight loop, driving repeated calls against the qBittorrent API or flooding application logs with rejected-access entries with no operator visibility.
 * **Remediation**:
-  Added a per-user sliding-window rate limiter (`RATE_LIMIT_MAX` commands per `RATE_LIMIT_WINDOW` seconds, default 5 per 10) applied to every command handler through a `guarded` decorator. Unauthorized attempts are now logged with the user id and username and trigger a throttled Telegram alert to the bot owner (`UNAUTHORIZED_ALERT_COOLDOWN`, default 300 seconds, prevents alert flooding from a persistent attacker). `/start` no longer confirms the bot's identity to unauthorized users, removing an enumeration signal.
+  Added a per-user sliding-window rate limiter (`RATE_LIMIT_MAX` commands per `RATE_LIMIT_WINDOW` seconds, default 5 per 10) applied to every command handler. It covers allowed users. A user who is not allowed is turned away before it, so their commands never reach qBittorrent, but each one still writes a log line. Unauthorized attempts are now logged with the user id and username and trigger a throttled Telegram alert to the bot owner (`UNAUTHORIZED_ALERT_COOLDOWN`, default 300 seconds, prevents alert flooding from a persistent attacker). `/start` no longer confirms the bot's identity to unauthorized users, removing an enumeration signal.
 
 ### 8. Supply Chain Integrity (v1.7.0)
 * **Target Files**: `.github/workflows/*.yml`
 * **Vulnerability & Threat Vector**:
   Workflows referenced third-party GitHub Actions by mutable version tags (e.g. `@v6`) and one by a mutable branch (`@main`). A compromised upstream action repository could push malicious code to that tag or branch and have it run in CI with `packages: write` and `contents: write` permissions without any change to this repository.
 * **Remediation**:
-  All actions across every workflow are now pinned to a specific commit SHA, with the original version kept as a trailing comment for readability. Added `actions/dependency-review-action` as a required PR check that fails on high-severity vulnerable or newly disallowed dependencies. The published container image is now signed keylessly with `cosign` and accompanied by an SPDX SBOM (`anchore/sbom-action`), attested to the image digest, so the image's provenance and contents can be verified with `cosign verify`.
+  All actions across every workflow are pinned to a specific commit SHA, with the original version kept as a trailing comment for readability. The release workflow was brought in line with this after v3.0.0, and only its publishing jobs have write access. Added `actions/dependency-review-action` as a required PR check that fails on high-severity vulnerable or newly disallowed dependencies. The published container image is now signed keylessly with `cosign` and accompanied by an SPDX SBOM (`anchore/sbom-action`), attested to the image digest, so the image's provenance and contents can be verified with `cosign verify`.
 
 ### 9. Session-Scoped API Keys, Logout Cache Purge, DOMPurify Link Hardening & COOP/CORP (v2.7.0)
 * **Target Files**: `src/services/qbit/QbitProvider.ts`, `src/pages/Login.vue`, `src/stores/app.ts`, `src/pages/RssArticles.vue`, `nginx.conf`

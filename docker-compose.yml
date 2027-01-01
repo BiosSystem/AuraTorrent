@@ -35,4 +35,6 @@ services:
       # Persist the dynamically added allowed-users list in the mounted volume
       - ALLOWED_USERS_FILE=/app/data/allowed_users.txt
     volumes:
+      # The bot runs as uid 1000. Create this folder first and let uid 1000 write to it,
+      # or users added with /add_user are lost on restart.
       - ./docker/aurabot:/app/data

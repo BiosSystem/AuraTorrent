@@ -4,7 +4,7 @@ import { computed, readonly, ref, shallowReadonly, watch } from 'vue'
 import { useTask } from 'vue-concurrency'
 import { onBeforeRouteUpdate } from 'vue-router'
 import { useI18nUtils } from '@/composables'
-import { codeToFlag, formatData, formatPercent, formatSpeed, isWindows } from '@/helpers'
+import { codeToFlag, formatData, formatPercent, formatSpeed } from '@/helpers'
 import { useDialogStore, useMaindataStore, usePreferenceStore, useVueTorrentStore } from '@/stores'
 import { Peer } from '@/types/qbit/models'
 import { Torrent } from '@/types/vuetorrent'
@@ -176,8 +176,7 @@ onBeforeRouteUpdate(() => !addPeersDialog.value)
       <template #[`item.country`]="{ item }">
         <div v-if="showCountryFlags" class="cursor-help" :title="item.country">
           <span v-if="!item.country_code" />
-          <img v-else-if="isWindows" :alt="codeToFlag(item.country_code).char" :src="codeToFlag(item.country_code).url" :title="item.country" style="max-width: 32px" />
-          <span v-else :title="item.country">{{ codeToFlag(item.country_code).char }}</span>
+          <span v-else :title="item.country">{{ codeToFlag(item.country_code) }}</span>
         </div>
       </template>
 

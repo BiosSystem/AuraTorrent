@@ -23,4 +23,18 @@ describe('QBitProvider timeout retry behavior', () => {
 
     expect(adapter).toHaveBeenCalledTimes(1)
   })
+
+  it('sends cookies after a username and password login, not with an API key', async () => {
+    const adapter = vi.fn((config: InternalAxiosRequestConfig) => Promise.resolve({ status: 200, statusText: 'OK', data: 'Ok.', headers: {}, config }))
+    axiosInstance.defaults.adapter = adapter
+
+    await provider.getVersion()
+    await provider.login({ username: 'admin', password: 'test' })
+    await provider.getVersion()
+    provider.setApiKey('key')
+    await provider.getVersion()
+    provider.setApiKey('')
+
+    expect(adapter.mock.calls.map(([config]) => Boolean(config.withCredentials))).toEqual([false, true, true, false])
+  })
 })

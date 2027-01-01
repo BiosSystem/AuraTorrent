@@ -114,7 +114,7 @@ Whether you just want a clean, glanceable summary of your downloads on your phon
 - **7×24 Bandwidth Scheduler** — Paint a weekly schedule (`Normal`, `Slow`, `Stop`) so AuraTorrent automatically throttles or pauses transfers during work or gaming hours.
 - **Instant Command Palette (`Ctrl+K` / `Cmd+K`)** — Jump to any torrent, toggle Alt Speed, open settings, or add downloads without touching the mouse.
 - **Live ThemeLab Customizer** — Tune accent colors, glass blur, and neon glow in real time, then export or share your theme as JSON.
-- **Lightweight & Battery-Friendly** — Ultra-small footprint (~3.1 MB), 100% offline fonts (no external requests), smooth scrolling for large libraries, and automatic background throttling when your browser tab is hidden.
+- **Lightweight & Battery-Friendly** — Ultra-small footprint (~3.1 MB), fonts bundled with the app, smooth scrolling for large libraries, and automatic background throttling when your browser tab is hidden.
 - **Telegram Companion Bot (AuraBot)** — Get instant download-complete and error alerts on Telegram, add magnets on the go, and manage RSS feeds from chat.
 
 ---
@@ -164,6 +164,8 @@ docker run -d --name auratorrent -p 8000:80 ghcr.io/biossystem/auratorrent:lates
 
 Then open `http://localhost:8000` in your browser and add your server from the top-bar server menu.
 
+A server on another address must allow AuraTorrent's address in its CORS headers (see the [Seedbox & VPS guide](https://github.com/BiosSystem/AuraTorrent/wiki/Seedbox-and-VPS-Setup)). For username and password login it must also send `Access-Control-Allow-Credentials: true`. Browsers usually still refuse the login cookie of a server on a different domain. In that case put both behind one reverse proxy, or use an API key (qBittorrent 5.2+).
+
 ### Option 3: Install on Phone or Desktop (PWA)
 
 - **iPhone / iPad:** Open AuraTorrent in Safari → tap **Share** → **Add to Home Screen**.
@@ -194,9 +196,9 @@ Everything beyond quick setup — including step-by-step tutorials, Seedbox/VPS 
 
 AuraTorrent is built to keep your downloads and credentials safe:
 
-- **100% Local & Private** — No analytics, no telemetry, no external fonts, and Easy Mode summaries are computed entirely in your browser.
+- **Local & Private** — No analytics, no telemetry, no external fonts, and Easy Mode summaries are computed entirely in your browser. The app contacts outside servers in three cases: the version check asks GitHub for the latest release, installing the app (PWA) may load its screenshots and shortcut icons from cdn.jsdelivr.net, and RSS articles may contain pictures from their own sites.
 - **Session-Protected Credentials** — qBittorrent 5.2+ API keys are stored in your browser session by default, and logging out clears keys and cached data.
-- **Hardened & Verified Releases** — Official Docker images run on up-to-date NGINX with strict security headers, are signed with Cosign, and pass automated security audits on every release.
+- **Hardened & Verified Releases** — Official Docker images run on up-to-date NGINX with strict security headers, are signed with Cosign, and are built only after lint, unit tests and `npm audit` pass.
 
 See our [Security Policy](SECURITY.md) or the [Security Wiki](https://github.com/BiosSystem/AuraTorrent/wiki/Security) for full details.
 

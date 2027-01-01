@@ -6,7 +6,7 @@ import { arrayRemove } from './misc'
 import { formatPercent, toPrecision, safeDiv } from './number'
 import { basename, getExtType, getFileIcon, getTypeIcon, splitExt } from './path'
 import { formatSpeed, formatSpeedUnit, formatSpeedValue } from './speed'
-import { doesCommand, downloadFile, isMac, isWindows, openLink } from './system'
+import { doesCommand, downloadFile, isMac, openLink } from './system'
 import { capitalize, codeToFlag, extractHostname, getDomainBody, isValidUri, normalize, splitByUrl, titleCase } from './text'
 
 export {
@@ -35,7 +35,6 @@ export {
   formatSpeedValue,
   formatSpeedUnit,
   formatSpeed,
-  isWindows,
   isMac,
   doesCommand,
   openLink,

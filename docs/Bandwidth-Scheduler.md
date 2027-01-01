@@ -6,11 +6,11 @@ The Bandwidth Scheduler Matrix visually represents and controls qBittorrent's gl
 
 1. **The Grid (7x24)**: The UI presents a 168-cell matrix (Mon–Sun × 00:00–23:00) with the current day/hour highlighted.
 2. **Cell States**:
-   - `0` — **Normal**: Default limits (disables Alternative Speed Limits and resumes torrents paused by the scheduler).
-   - `1` — **Slow**: Enables qBittorrent Alternative Speed Limits.
-   - `2` — **Stop**: Pauses all torrents (`POST /api/v2/torrents/stop`).
-3. **Activation & Persistence**: Stored in `localStorage` under `aura_bandwidth_schedule` and `aura_bandwidth_schedule_enabled`. The scheduler is off by default until toggled **Active** in the dialog.
-4. **Tick Evaluation**: While authenticated and active, `App.vue` evaluates the current hour every 60 seconds (and immediately on save) via `src/helpers/bandwidthScheduler.ts`.
+   - `0` — **Normal**: Default limits (disables Alternative Speed Limits and resumes the torrents the scheduler stopped).
+   - `1` — **Slow**: Enables qBittorrent Alternative Speed Limits and resumes the torrents the scheduler stopped.
+   - `2` — **Stop**: Stops the running torrents (`/torrents/stop` on qBittorrent 5, `/torrents/pause` on 4).
+3. **Activation & Persistence**: Stored in `localStorage` under `aura_bandwidth_schedule` and `aura_bandwidth_schedule_enabled`. The scheduler is off by default until toggled **Active** in the dialog. The torrents it stopped are listed per server under `aura_bandwidth_schedule_stopped_<server id>`, so a page reload does not lose them. Only these are resumed when the Stop hours end or the schedule is switched off; torrents you paused yourself stay paused.
+4. **Tick Evaluation**: While authenticated and active, `App.vue` evaluates the current hour every 60 seconds (and immediately on save) via `src/composables/BandwidthScheduler.ts`.
 
 ## Resilience and Fallback
 
