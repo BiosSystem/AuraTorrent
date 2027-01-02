@@ -34,7 +34,7 @@ body:
       description: |
         Include here as much information as possible related to the bug to help us better understand the issue.
         Send any errors you see in the DevTools `Console` and `Network` tab.
-        See [wiki page](https://github.com/VueTorrent/VueTorrent/wiki/Support) for help
+        See [wiki page](https://github.com/BiosSystem/AuraTorrent/wiki/FAQ) for help
     validations:
       required: true
 
@@ -52,13 +52,13 @@ body:
   - type: dropdown
     id: download-source
     attributes:
-      label: How did you install VueTorrent?
+      label: How did you install AuraTorrent?
       options:
         - Downloaded from GitHub releases
         - Fetched from latest-release branch
         - Fetched from nightly-release branch
         - Built from source
-        - Using an official docker image (vuetorrent-lsio-mod, vuetorrent-backend)
+        - Using the official docker image (ghcr.io/biossystem/auratorrent)
         - Using a third-party docker image (hotio or others)
         - Other (specify in env description)
     validations:
@@ -91,7 +91,7 @@ body:
   - type: input
     id: vuetorrent-version
     attributes:
-      label: VueTorrent version
+      label: AuraTorrent version
       description: Can be found at the bottom of the settings view
       placeholder: x.x.x
     validations:
@@ -103,7 +103,7 @@ body:
       label: Agreements
       description: 'Before creating a new issue, I already checked the following:'
       options:
-        - label: "The bug still occurs on the nightly build (demo runs on nightly): [link](https://vuetorrent.github.io/demo)"
+        - label: "The bug still occurs on the nightly build ([download](https://github.com/BiosSystem/AuraTorrent/releases/tag/latest_nightly))"
           required: true
         - label: The bug still occurs on the latest version of qBittorrent
           required: true

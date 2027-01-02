@@ -12,7 +12,6 @@ AuraTorrent is a fork of [VueTorrent](https://github.com/VueTorrent/VueTorrent) 
 
 ## Commit Guidelines
 
-- Author identity: `BiosSystem`
 - Plain imperative messages: `Add PWA offline support`, `Fix sidebar navigation`, `Update qBittorrent API mapping`
 
 ## Development Workflow
@@ -23,8 +22,10 @@ npm install
 # Dev server
 npm run dev
 
-# Type-check
-vue-tsc
+# Type-check, lint and unit tests
+npm run check-build
+npm run lint
+npm test
 
 # Production build
 npm run build
