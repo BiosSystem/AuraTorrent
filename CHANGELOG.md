@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [3.0.1] - 2027-01-02
+
 ### Changed for existing installations
 - **The Telegram bot does not start without an owner (`bot/main.py`):** Set `OWNER_ID` or `ALLOWED_USERS` in `bot/.env`. `OWNER_ID` alone is enough: the owner may now use every command and gets the notifications without being in `ALLOWED_USERS`. A bot whose users were saved with `/add_user` keeps working.
 - **Bandwidth Scheduler:** A Stop hour stops only the torrents that are running, and only those are resumed afterwards. Torrents you paused yourself stay paused. Switching the schedule off also resumes what it had stopped. If you update during a Stop hour, resume the torrents by hand once.

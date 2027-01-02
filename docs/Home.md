@@ -18,7 +18,7 @@ Welcome to the **AuraTorrent** documentation hub. For the complete, always-curre
 - **[Development & AI Agent Guide](https://github.com/BiosSystem/AuraTorrent/wiki/Development)** — Local dev setup, full codebase architecture, testing, lint/style rules, and AI coding agent guardrails
 - **[Workflow & Release How-To](https://github.com/BiosSystem/AuraTorrent/wiki/Workflow-How-To)** — CI/CD pipelines, branch protection, and tag-driven releases
 - **[Security Architecture](https://github.com/BiosSystem/AuraTorrent/wiki/Security)** — Threat model, headers, credential storage, and audit policy
-- **[Changelog](https://github.com/BiosSystem/AuraTorrent/wiki/Changelog)** — Release history through `v3.0.0`
+- **[Changelog](https://github.com/BiosSystem/AuraTorrent/wiki/Changelog)** — Release history through `v3.0.1`
 
 ## 📁 Local Repository Reference (`docs/`)
 
