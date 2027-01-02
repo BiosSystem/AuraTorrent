@@ -58,7 +58,7 @@ body:
         - Fetched from latest-release branch
         - Fetched from nightly-release branch
         - Built from source
-        - Using an official docker image (vuetorrent-lsio-mod, vuetorrent-backend)
+        - Using the official docker image (ghcr.io/biossystem/auratorrent)
         - Using a third-party docker image (hotio or others)
         - Other (specify in env description)
     validations:
@@ -103,7 +103,7 @@ body:
       label: Agreements
       description: 'Before creating a new issue, I already checked the following:'
       options:
-        - label: "The bug still occurs on the nightly build (demo runs on nightly): [link](https://vuetorrent.github.io/demo)"
+        - label: "The bug still occurs on the nightly build ([download](https://github.com/BiosSystem/AuraTorrent/releases/tag/latest_nightly))"
           required: true
         - label: The bug still occurs on the latest version of qBittorrent
           required: true
