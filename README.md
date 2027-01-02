@@ -192,6 +192,10 @@ Everything beyond quick setup — including step-by-step tutorials, Seedbox/VPS 
 
 ---
 
+In this repository: [Changelog](CHANGELOG.md), [Architecture](docs/Architecture.md), [Feature checks](docs/FEATURE_CHECKS.md) and [Contributing](CONTRIBUTING.md).
+
+---
+
 ## 🔒 Privacy & Security
 
 AuraTorrent is built to keep your downloads and credentials safe:
@@ -208,7 +212,7 @@ See our [Security Policy](SECURITY.md) or the [Security Wiki](https://github.com
 
 Current and earlier versions of AuraTorrent are available on the [downloads page](https://snipli.fyi/repo-auratorrent-downloads).
 
-[Bios System](https://snipli.fyi/repo-auratorrent-site) also builds **Hallpazz** (production access that ends by itself), **Mergepazz** (pull request reviews on your own servers, coming soon), **Workspace Manager** (desks, rooms and parking on one floor plan), and **Sniplink** (short links and QR codes).
+[Bios System](https://snipli.fyi/repo-auratorrent-site) also builds **Hallpazz** (production access that ends by itself), **Mergepazz** (pull request reviews on your own servers), **Workspace Manager** (desks, rooms and parking on one floor plan), and **Sniplink** (short links and QR codes).
 
 ---
 

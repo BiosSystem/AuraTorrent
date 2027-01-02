@@ -8,12 +8,12 @@ This document outlines our security architecture, details the complete security 
 
 ## Supported Versions
 
-Only the active release branch and tags under the BiosSystem namespace are supported with security updates.
+Security fixes ship in a new release. Older releases are not patched, so update to the latest one.
 
 | Version | Supported |
 | ------- | --------- |
-| >= 1.3  | ✅ Yes    |
-| < 1.3   | ❌ No     |
+| Latest release | ✅ Yes |
+| Older releases | ❌ No  |
 
 ---
 
@@ -21,7 +21,7 @@ Only the active release branch and tags under the BiosSystem namespace are suppo
 
 If you discover a security vulnerability in AuraTorrent or its companion bot, please report it immediately. To protect the seedboxes and environments of our users, **do not open a public issue on GitHub**.
 
-* **Advisory**: Submit vulnerability reports securely through [GitHub Private Vulnerability Reporting](https://github.com/BiosSystem/AuraTorrent/security/advisories/new).
+* **Where**: Email security@bios-system.net. If the **Security** tab of this repository shows **Report a vulnerability**, the [private GitHub form](https://github.com/BiosSystem/AuraTorrent/security/advisories/new) reaches the same people.
 * **Response SLA**:
   * **Acknowledgement**: Within 24 hours.
   * **Remediation Plan**: Within 3 business days.
@@ -155,6 +155,15 @@ Below is an in-depth breakdown of the security refactoring and vulnerability pat
   * Moved remote daemon API keys out of `localStorage` into `sessionStorage` (`auratorrent_daemon_keys`).
   * Restricted AuraBot `/add` to `magnet:`/`http:`/`https:` and `/add_feed` to `http:`/`https:`.
   * Removed unused `pixi.js`, `apexcharts`, and `vue3-apexcharts` dependencies from the dependency tree.
+
+### 11. Bot Ownership, Parser Limits & Release Pipeline (v3.0.0 and v3.0.1)
+* **Target Files**: `bot/main.py`, `src/helpers/bencode.ts`, `.github/workflows/build-release.yml`, `.github/workflows/codeql-analysis.yml`
+* **Remediation**:
+  * v3.0.0 (#192): the `.torrent` preview is parsed in the browser with guards against prototype pollution, and links in torrent comments carry `rel="noopener noreferrer"`.
+  * v3.0.1 (#202): the Telegram bot does not start without an owner, so nobody else can claim it. `/add` accepts one link only and `/delete all` is refused.
+  * v3.0.1 (#202): links in a torrent comment are searched for in its first 2,000 characters only, so a very long comment cannot freeze the tab.
+  * v3.0.1 (#202): the release workflow gives write access only to the jobs that publish and runs lint, unit tests and `npm audit` before anything is built. CodeQL runs on pull requests that change files under `src/`.
+  * v3.0.1 (#202): the Peers tab no longer loads flag pictures from an outside server.
 
 ---
 

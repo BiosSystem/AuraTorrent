@@ -34,7 +34,7 @@ body:
       description: |
         Include here as much information as possible related to the bug to help us better understand the issue.
         Send any errors you see in the DevTools `Console` and `Network` tab.
-        See [wiki page](https://github.com/VueTorrent/VueTorrent/wiki/Support) for help
+        See [wiki page](https://github.com/BiosSystem/AuraTorrent/wiki/FAQ) for help
     validations:
       required: true
 
@@ -52,7 +52,7 @@ body:
   - type: dropdown
     id: download-source
     attributes:
-      label: How did you install VueTorrent?
+      label: How did you install AuraTorrent?
       options:
         - Downloaded from GitHub releases
         - Fetched from latest-release branch
@@ -91,7 +91,7 @@ body:
   - type: input
     id: vuetorrent-version
     attributes:
-      label: VueTorrent version
+      label: AuraTorrent version
       description: Can be found at the bottom of the settings view
       placeholder: x.x.x
     validations:
